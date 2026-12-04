@@ -1,0 +1,12 @@
+# R0 direct dependencies and build tools; verified on Python 3.12 / macOS arm64.
+# Install with: python -m pip install -r requirements.txt -c requirements.lock.txt
+# six is required at runtime by Kaggle 2.2.5 but absent from its metadata.
+numpy==2.5.5
+pandas==3.1.2
+pyarrow==26.0.1
+scipy==1.18.1
+pytest==9.2.0
+kaggle==2.2.5
+six==1.17.0
+setuptools==84.2.1
+pip==26.2.1

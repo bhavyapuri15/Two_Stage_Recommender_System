@@ -1,0 +1,7 @@
+# R0 checks headers only. No purchase rows or W12 outcomes are inspected.
+raw_dir = "data/raw"
+
+[files]
+"articles.csv" = ["article_id", "product_code", "prod_name"]
+"customers.csv" = ["customer_id"]
+"transactions_train.csv" = ["t_dat", "customer_id", "article_id", "price", "sales_channel_id"]
