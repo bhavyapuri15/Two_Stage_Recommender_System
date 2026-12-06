@@ -1,0 +1,13 @@
+raw_dir = "data/raw"
+output_dir = "data/processed/r1"
+csv_block_bytes = 8388608
+parquet_row_group_size = 65536
+compression = "zstd"
+sample_fraction = "0.10"
+sample_seed = "hm-r1-v1"
+
+[eda]
+output_dir = "outputs/r1"
+figure_dir = "docs/figures/r1"
+top_k = 100
+benchmark_repeats = 3

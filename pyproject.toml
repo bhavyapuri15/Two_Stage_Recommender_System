@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "hm-recsys"
 version = "0.0.1"
-description = "H&M two-stage recommendation system: R0 setup"
+description = "H&M two-stage recommendation system: R1 data preparation"
 requires-python = ">=3.12,<3.13"
 
 [tool.setuptools.packages.find]
