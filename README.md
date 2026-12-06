@@ -6,7 +6,8 @@ This internship portfolio project prioritises mathematical correctness,
 reproducibility, evaluation integrity and explainable engineering.
 
 **Current milestone: R0.** Repository and environment setup are implemented.
-Dataset acquisition requires Kaggle authentication and competition access.
+All three required CSVs are downloaded locally, and their headers are verified.
+Row integrity checks and safe temporal data preparation are deferred to R1.
 There are no trained models or recommendation results yet. R1–R8 are not
 implemented. See [the measured log](docs/log.md) for verification status.
 
