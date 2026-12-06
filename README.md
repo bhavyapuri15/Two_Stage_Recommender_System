@@ -5,11 +5,11 @@ week using the Kaggle H&M Personalized Fashion Recommendations dataset.
 This internship portfolio project prioritises mathematical correctness,
 reproducibility, evaluation integrity and explainable engineering.
 
-**Current milestone: R0.** Repository and environment setup are implemented.
-All three required CSVs are downloaded locally, and their headers are verified.
-Row integrity checks and safe temporal data preparation are deferred to R1.
-There are no trained models or recommendation results yet. R1–R8 are not
-implemented. See [the measured log](docs/log.md) for verification status.
+**Current milestone: R1.** Typed Parquet preparation, a stable customer subset,
+development-only loaders and EDA are implemented and run. W12 is stored separately.
+There are no trained models or recommendation results; R2–R8 are not implemented.
+See [measured results](docs/R1-results.md), [the implementation guide](docs/R1-guide.md),
+[the design](docs/design/R1.md) and [the run log](docs/log.md).
 
 ## Environment
 
@@ -43,20 +43,22 @@ regenerate the snapshot using:
 python -m pip freeze --all --exclude-editable > requirements.lock.txt
 ```
 
-| Dependency | R0 purpose |
+| Dependency | Purpose |
 | --- | --- |
-| NumPy | Numeric arrays and deterministic synthetic smoke checks |
-| pandas | Tabular data interface; synthetic checks only in R0 |
-| PyArrow | Columnar data and synthetic in-memory Parquet round-trip |
+| NumPy | Vectorized week assignment, range checks and analysis |
+| pandas | Compact metadata and development-only analysis |
+| PyArrow | Streaming CSV parsing, typed columns and compressed Parquet |
 | SciPy | Sparse array compatibility check |
 | pytest | Automated setup and safety checks |
 | Kaggle | Official competition file download CLI |
 | six | Explicit workaround for Kaggle 2.2.5's undeclared runtime import |
 | pip / setuptools | Pinned installation and editable package build tools |
+| Matplotlib | Labelled static EDA figures |
+| nbformat / nbclient / ipykernel | Reproducible notebook creation and execution |
 
 PyTorch, FAISS, LightGBM and FastAPI will be added when their milestones require
-them. Kaggle itself pulls some notebook-related dependencies; no notebook server
-or notebook workflow has been configured.
+them. Notebook execution uses the project interpreter and a temporary local
+kernel specification; no notebook server is required.
 
 ## Prepare the three CSVs
 
@@ -98,7 +100,7 @@ and [download command reference](https://github.com/Kaggle/kaggle-cli/blob/main/
 R0 checks only file presence and required headers. It does **not** inspect rows,
 count transactions, calculate distributions, identify date ranges or certify
 download completeness. Keep raw CSVs untouched. Do not open purchase outcomes in
-notebooks: R1 must first isolate W12 and provide safe development loaders.
+notebooks. R1 now isolates W12; use `load_development` for analysis.
 
 ## Verification and everyday commands
 
@@ -124,28 +126,56 @@ Parquet to verify leading zeros survive. Others check headers without decoding
 purchase rows, missing/invalid files, Kaggle CLI startup, and Git ignore rules.
 These are environment checks, not the future recommendation leakage tests.
 
+## Reproduce R1
+
+From the repository root with `.venv` activated:
+
+```bash
+python -m pip check
+python -m pytest -q
+python scripts/prepare_data.py --config configs/data.toml
+python scripts/run_eda.py --config configs/data.toml
+python scripts/execute_notebook.py
+```
+
+Preparation refuses to overwrite an existing result. On this prepared checkout,
+start with `run_eda.py`; to rebuild, copy `configs/data.toml`, choose a fresh
+`output_dir`, and pass that config to preparation and EDA. Keep the original
+prepared data until the new run is verified. The included notebook uses the
+default paths; update its setup cell for a nondefault run. Preparation/EDA/notebook
+commands append real results or failures to `docs/log.md`.
+
+```python
+from pathlib import Path
+from recsys.data import load_development
+
+root = Path("data/processed/r1")
+full = load_development(root)                  # W1–W11 only
+subset = load_development(root, subset=True)   # Complete allowed sampled histories
+week_nine = load_development(root, subset=True, weeks=[9])
+```
+
+`iter_development` yields one Parquet part at a time when materialization is too
+large. Week 12 requests fail. Metadata is stored for inspection, not certified
+as historically safe features. No globally fitted model ID mapping exists.
+
 ## Repository layout
 
-```text
-hm-2stagerecsys/
-├── AGENTS.md                 Permanent project and evaluation instructions
-├── README.md                 Setup, commands and milestone status
-├── .gitignore                Data, credential, environment and artifact exclusions
-├── .python-version           Python minor version selection
-├── requirements.txt          Direct dependency pins
-├── requirements.lock.txt     Resolved environment snapshot
-├── pyproject.toml            Package installation and pytest configuration
-├── configs/setup.toml        R0 file/header expectations
-├── data/raw/                 Original CSVs; ignored except the directory marker
-├── data/processed/           Reserved for R1; ignored except the directory marker
-├── src/recsys/               Python package; R0 header verification only
-├── scripts/check_setup.py    Setup verification and automatic logging
-├── tests/test_setup.py       Synthetic environment and setup checks
-├── notebooks/               Reserved for safe development EDA in R1
-└── docs/
-    ├── design/R0-setup.md    Architecture, assumptions, alternatives and checks
-    └── log.md                Observed commands, results and decisions
-```
+| Path | Role |
+| --- | --- |
+| `configs/data.toml` | Paths, bounded CSV block size, storage and sampling settings, EDA parameters |
+| `scripts/prepare_data.py` / `src/recsys/prepare.py` | Validated streaming preparation and run logging |
+| `src/recsys/data.py` | Calendar, stable hash membership, safe development loaders and checked metadata joins |
+| `scripts/run_eda.py` / `src/recsys/analysis.py` / `src/recsys/plots.py` | Descriptive calculations, fair I/O benchmark, report and figures |
+| `notebooks/eda.ipynb` / `scripts/execute_notebook.py` | Executed teaching notebook and local execution runner |
+| `src/recsys/runlog.py` | Commands, configurations, versions, measured results and decisions |
+| `tests/test_data.py` / `tests/test_analysis.py` | Synthetic R1 correctness tests |
+| `scripts/check_setup.py` / `tests/test_setup.py` | R0 environment/header checks retained |
+| `data/raw/` | Original CSVs, ignored |
+| `data/processed/r1/` | Metadata, development, subset and isolated heldout Parquet, ignored |
+| `outputs/r1/` | Detailed EDA JSON and development-only benchmark CSV, ignored |
+| `docs/design/`, `docs/R1-results.md`, `docs/R1-guide.md`, `docs/figures/r1/` | Architecture, measured report, teaching guide and small figures |
+| `docs/log.md` | Actual verification and run history, including resolved failures |
 
 The existing checkout is the project root; no nested `hm-recsys` directory is
 needed. Raw/processed datasets, credentials, `.venv`, checkpoints and large
