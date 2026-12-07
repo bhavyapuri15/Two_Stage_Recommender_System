@@ -1346,3 +1346,812 @@ Decision: Environment and CSV headers verified; row integrity is deferred to R1.
   warm-cache median was lower; the chosen Parquet layout used much less storage.
   These measurements do not establish a universal format speed ordering.
 - R1 completed; R2 evaluation/leakage suite and models remain unimplemented.
+
+## R1 notebook execution failed — 2026-12-07T14:12:51+05:30
+
+Command: `python scripts/execute_notebook.py`
+
+Python 3.12.15 / Darwin arm64
+
+Configuration and versions:
+
+```json
+{
+  "config": {},
+  "versions": {
+    "pandas": "3.1.2",
+    "numpy": "2.5.5",
+    "pyarrow": "26.0.1",
+    "matplotlib": "3.10.8"
+  }
+}
+```
+
+Measured results:
+
+```json
+{
+  "error_type": "PermissionError"
+}
+```
+
+Decision: Notebook execution failed; successful execution not claimed.
+
+## R1 notebook execution failed — 2026-12-07T14:13:29+05:30
+
+Command: `python scripts/execute_notebook.py`
+
+Python 3.12.15 / Darwin arm64
+
+Configuration and versions:
+
+```json
+{
+  "config": {},
+  "versions": {
+    "pandas": "3.1.2",
+    "numpy": "2.5.5",
+    "pyarrow": "26.0.1",
+    "matplotlib": "3.10.8"
+  }
+}
+```
+
+Measured results:
+
+```json
+{
+  "error_type": "CellExecutionError"
+}
+```
+
+Decision: Notebook execution failed; successful execution not claimed.
+
+## R1 educational notebook diagnostics — 2026-12-07T14:13:58+05:30
+
+Command: `python scripts/execute_notebook.py`
+
+Python 3.12.15 / Darwin arm64
+
+Configuration and versions:
+
+```json
+{
+  "config": {
+    "scatter_seed": 42,
+    "scatter_max_articles": 5000,
+    "iqr_multiplier": 1.5,
+    "transaction_type_example_rows": 100000
+  },
+  "versions": {
+    "pandas": "3.1.2",
+    "numpy": "2.5.5",
+    "pyarrow": "26.0.1",
+    "matplotlib": "3.10.8"
+  }
+}
+```
+
+Measured results:
+
+```json
+{
+  "population": "W1\u2013W11 transactions; metadata restricted to development-observed entities",
+  "shape": [
+    3146652,
+    6
+  ],
+  "validation_checks": {
+    "transaction required fields nonmissing": true,
+    "article IDs exactly ten digits": true,
+    "customer IDs exactly 64 hex characters": true,
+    "strict development date interval": true,
+    "stored week matches date": true,
+    "finite nonnegative prices": true,
+    "known channel codes": true,
+    "article foreign keys exist": true,
+    "customer foreign keys exist": true
+  },
+  "duplicates": {
+    "rows": 3146652,
+    "exact_additional_records": 260871,
+    "all_records_in_exact_duplicate_groups": 486267,
+    "exact_additional_record_percent": 8.290430590990043,
+    "additional_pair_occurrences": 362210,
+    "records_removed": 0
+  },
+  "numeric_diagnostics": {
+    "price": {
+      "observed": 3146652,
+      "min": 0.00013559322033898305,
+      "q1": 0.01523728813559322,
+      "median": 0.024389830508474576,
+      "q3": 0.033881355932203386,
+      "p99": 0.08472881355932205,
+      "max": 0.5067796610169492,
+      "iqr_lower": -0.01272881355932203,
+      "iqr_upper": 0.061847457627118636,
+      "flagged": 125726,
+      "flagged_percent": 3.9955482843352237
+    },
+    "age_snapshot": {
+      "observed": 465366,
+      "min": 16.0,
+      "q1": 24.0,
+      "median": 30.0,
+      "q3": 47.0,
+      "p99": 69.0,
+      "max": 99.0,
+      "iqr_lower": -10.5,
+      "iqr_upper": 81.5,
+      "flagged": 170,
+      "flagged_percent": 0.03653038683530812
+    }
+  },
+  "category_distributions": {
+    "Purchase channel": {
+      "nonmissing_cardinality": 2,
+      "largest_category": "2",
+      "largest_share": 0.6429382721699126
+    },
+    "Product group": {
+      "nonmissing_cardinality": 18,
+      "largest_category": "Garment Upper body",
+      "largest_share": 0.3699407452043788
+    },
+    "Colour group": {
+      "nonmissing_cardinality": 50,
+      "largest_category": "Black",
+      "largest_share": 0.23754644973385558
+    },
+    "Membership snapshot": {
+      "nonmissing_cardinality": 3,
+      "largest_category": "ACTIVE",
+      "largest_share": 0.9798565209865304
+    },
+    "News frequency snapshot": {
+      "nonmissing_cardinality": 3,
+      "largest_category": "NONE",
+      "largest_share": 0.5712853915968398
+    }
+  },
+  "missingness": {
+    "transactions": {
+      "t_dat": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "customer_id": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "article_id": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "price": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "sales_channel_id": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "week": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      }
+    },
+    "articles": {
+      "detail_desc": {
+        "missing_count": 64,
+        "missing_percent": 0.16069097117605705
+      },
+      "perceived_colour_master_name": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "garment_group_name": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "garment_group_no": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "section_name": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "section_no": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "index_group_name": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "index_group_no": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "index_name": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "index_code": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "department_name": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "department_no": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "article_id": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "product_code": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "perceived_colour_value_name": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "perceived_colour_value_id": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "colour_group_name": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "colour_group_code": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "graphical_appearance_name": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "graphical_appearance_no": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "product_group_name": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "product_type_name": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "product_type_no": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "prod_name": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "perceived_colour_master_id": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      }
+    },
+    "customers": {
+      "Active": {
+        "missing_count": 272870,
+        "missing_percent": 58.3126577382288
+      },
+      "FN": {
+        "missing_count": 269646,
+        "missing_percent": 57.6236849359858
+      },
+      "age": {
+        "missing_count": 2577,
+        "missing_percent": 0.5507080990633475
+      },
+      "fashion_news_frequency": {
+        "missing_count": 1773,
+        "missing_percent": 0.3788923009853764
+      },
+      "club_member_status": {
+        "missing_count": 628,
+        "missing_percent": 0.13420437959324105
+      },
+      "customer_id": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "postal_code": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      }
+    }
+  },
+  "storage_comparisons": [
+    {
+      "population": "articles",
+      "before_shape": "(39828, 25)",
+      "after_shape": "(39828, 25)",
+      "before_MiB": 19.896201133728027,
+      "after_MiB": 9.142547607421875,
+      "values_changed": 0,
+      "rows_removed": 0
+    },
+    {
+      "population": "customers",
+      "before_shape": "(467943, 7)",
+      "after_shape": "(467943, 7)",
+      "before_MiB": 89.95013332366943,
+      "after_MiB": 66.77266025543213,
+      "values_changed": 0,
+      "rows_removed": 0
+    },
+    {
+      "population": "transaction type illustration (first 100k dev rows)",
+      "before_shape": "(100000, 6)",
+      "after_shape": "(100000, 6)",
+      "before_MiB": 14.667149543762207,
+      "after_MiB": 9.16732120513916,
+      "values_changed": 0,
+      "rows_removed": 0
+    }
+  ],
+  "article_spearman": {
+    "purchases": {
+      "purchases": 1.0,
+      "unique_buyers": 0.9983106159243046,
+      "active_days": 0.9793504372348927,
+      "median_price": 0.19713059205414415
+    },
+    "unique_buyers": {
+      "purchases": 0.9983106159243046,
+      "unique_buyers": 1.0,
+      "active_days": 0.981139544254538,
+      "median_price": 0.18872441375091048
+    },
+    "active_days": {
+      "purchases": 0.9793504372348927,
+      "unique_buyers": 0.981139544254538,
+      "active_days": 1.0,
+      "median_price": 0.16501256489589833
+    },
+    "median_price": {
+      "purchases": 0.19713059205414415,
+      "unique_buyers": 0.18872441375091048,
+      "active_days": 0.16501256489589833,
+      "median_price": 1.0
+    }
+  },
+  "daily_records_min": 22613,
+  "daily_records_max": 71072,
+  "modifications": {
+    "records_removed": 0,
+    "values_imputed": 0,
+    "outliers_clipped": 0
+  }
+}
+```
+
+Decision: Validated representations and retained all observations; no model-specific cleaning fitted.
+
+## R1 notebook execution — 2026-12-07T14:13:58+05:30
+
+Command: `python scripts/execute_notebook.py`
+
+Python 3.12.15 / Darwin arm64
+
+Configuration and versions:
+
+```json
+{
+  "config": {},
+  "versions": {
+    "pandas": "3.1.2",
+    "numpy": "2.5.5",
+    "pyarrow": "26.0.1",
+    "matplotlib": "3.10.8"
+  }
+}
+```
+
+Measured results:
+
+```json
+{
+  "code_cells_executed": 17
+}
+```
+
+Decision: All notebook cells executed using the project .venv; development EDA only.
+
+## R1 educational notebook verification notes — 2026-12-07T14:15:13+05:30
+
+- Command: `python -m pip check`; result: no broken requirements found.
+- Command: `python -m pytest -q`; result: 46 passed in 1.84s.
+- Notebook local-kernel startup initially required socket permissions; the first
+  permitted execution then exposed a pandas datetime/date comparison error.
+  Corrected comparisons to use pandas Timestamp boundaries and reran all cells.
+  No correctness checks were weakened.
+- Raw transaction inspection reads only its physical header. Transaction outcomes
+  are loaded only through the W1–W11 development loader. Raw/processed metadata
+  comparisons and distributions are restricted to development-observed IDs.
+- Histograms, box plots, categorical bars, missingness bars, scatter, Spearman
+  heatmap and daily time series were rendered. No observations were removed,
+  imputed, clipped or semantically relabelled. Exact-record duplicates remain.
+- Refined scatter and histogram scales after visual inspection. All original R1
+  recommender analyses and measured benchmark conditions remain in the notebook.
+- Development data/storage implementation and dependencies are unchanged;
+  educational diagnostics and notebook execution are logged automatically above.
+
+## R1 educational notebook diagnostics — 2026-12-07T14:15:18+05:30
+
+Command: `python scripts/execute_notebook.py`
+
+Python 3.12.15 / Darwin arm64
+
+Configuration and versions:
+
+```json
+{
+  "config": {
+    "scatter_seed": 42,
+    "scatter_max_articles": 5000,
+    "iqr_multiplier": 1.5,
+    "transaction_type_example_rows": 100000
+  },
+  "versions": {
+    "pandas": "3.1.2",
+    "numpy": "2.5.5",
+    "pyarrow": "26.0.1",
+    "matplotlib": "3.10.8"
+  }
+}
+```
+
+Measured results:
+
+```json
+{
+  "population": "W1\u2013W11 transactions; metadata restricted to development-observed entities",
+  "shape": [
+    3146652,
+    6
+  ],
+  "validation_checks": {
+    "transaction required fields nonmissing": true,
+    "article IDs exactly ten digits": true,
+    "customer IDs exactly 64 hex characters": true,
+    "strict development date interval": true,
+    "stored week matches date": true,
+    "finite nonnegative prices": true,
+    "known channel codes": true,
+    "article foreign keys exist": true,
+    "customer foreign keys exist": true
+  },
+  "duplicates": {
+    "rows": 3146652,
+    "exact_additional_records": 260871,
+    "all_records_in_exact_duplicate_groups": 486267,
+    "exact_additional_record_percent": 8.290430590990043,
+    "additional_pair_occurrences": 362210,
+    "records_removed": 0
+  },
+  "numeric_diagnostics": {
+    "price": {
+      "observed": 3146652,
+      "min": 0.00013559322033898305,
+      "q1": 0.01523728813559322,
+      "median": 0.024389830508474576,
+      "q3": 0.033881355932203386,
+      "p99": 0.08472881355932205,
+      "max": 0.5067796610169492,
+      "iqr_lower": -0.01272881355932203,
+      "iqr_upper": 0.061847457627118636,
+      "flagged": 125726,
+      "flagged_percent": 3.9955482843352237
+    },
+    "age_snapshot": {
+      "observed": 465366,
+      "min": 16.0,
+      "q1": 24.0,
+      "median": 30.0,
+      "q3": 47.0,
+      "p99": 69.0,
+      "max": 99.0,
+      "iqr_lower": -10.5,
+      "iqr_upper": 81.5,
+      "flagged": 170,
+      "flagged_percent": 0.03653038683530812
+    }
+  },
+  "category_distributions": {
+    "Purchase channel": {
+      "nonmissing_cardinality": 2,
+      "largest_category": "2",
+      "largest_share": 0.6429382721699126
+    },
+    "Product group": {
+      "nonmissing_cardinality": 18,
+      "largest_category": "Garment Upper body",
+      "largest_share": 0.3699407452043788
+    },
+    "Colour group": {
+      "nonmissing_cardinality": 50,
+      "largest_category": "Black",
+      "largest_share": 0.23754644973385558
+    },
+    "Membership snapshot": {
+      "nonmissing_cardinality": 3,
+      "largest_category": "ACTIVE",
+      "largest_share": 0.9798565209865304
+    },
+    "News frequency snapshot": {
+      "nonmissing_cardinality": 3,
+      "largest_category": "NONE",
+      "largest_share": 0.5712853915968398
+    }
+  },
+  "missingness": {
+    "transactions": {
+      "t_dat": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "customer_id": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "article_id": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "price": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "sales_channel_id": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "week": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      }
+    },
+    "articles": {
+      "detail_desc": {
+        "missing_count": 64,
+        "missing_percent": 0.16069097117605705
+      },
+      "perceived_colour_master_name": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "garment_group_name": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "garment_group_no": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "section_name": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "section_no": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "index_group_name": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "index_group_no": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "index_name": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "index_code": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "department_name": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "department_no": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "article_id": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "product_code": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "perceived_colour_value_name": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "perceived_colour_value_id": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "colour_group_name": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "colour_group_code": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "graphical_appearance_name": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "graphical_appearance_no": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "product_group_name": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "product_type_name": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "product_type_no": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "prod_name": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "perceived_colour_master_id": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      }
+    },
+    "customers": {
+      "Active": {
+        "missing_count": 272870,
+        "missing_percent": 58.3126577382288
+      },
+      "FN": {
+        "missing_count": 269646,
+        "missing_percent": 57.6236849359858
+      },
+      "age": {
+        "missing_count": 2577,
+        "missing_percent": 0.5507080990633475
+      },
+      "fashion_news_frequency": {
+        "missing_count": 1773,
+        "missing_percent": 0.3788923009853764
+      },
+      "club_member_status": {
+        "missing_count": 628,
+        "missing_percent": 0.13420437959324105
+      },
+      "customer_id": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      },
+      "postal_code": {
+        "missing_count": 0,
+        "missing_percent": 0.0
+      }
+    }
+  },
+  "storage_comparisons": [
+    {
+      "population": "articles",
+      "before_shape": "(39828, 25)",
+      "after_shape": "(39828, 25)",
+      "before_MiB": 19.896201133728027,
+      "after_MiB": 9.142547607421875,
+      "values_changed": 0,
+      "rows_removed": 0
+    },
+    {
+      "population": "customers",
+      "before_shape": "(467943, 7)",
+      "after_shape": "(467943, 7)",
+      "before_MiB": 89.95013332366943,
+      "after_MiB": 66.77266025543213,
+      "values_changed": 0,
+      "rows_removed": 0
+    },
+    {
+      "population": "transaction type illustration (first 100k dev rows)",
+      "before_shape": "(100000, 6)",
+      "after_shape": "(100000, 6)",
+      "before_MiB": 14.667149543762207,
+      "after_MiB": 9.16732120513916,
+      "values_changed": 0,
+      "rows_removed": 0
+    }
+  ],
+  "article_spearman": {
+    "purchases": {
+      "purchases": 1.0,
+      "unique_buyers": 0.9983106159243046,
+      "active_days": 0.9793504372348927,
+      "median_price": 0.19713059205414415
+    },
+    "unique_buyers": {
+      "purchases": 0.9983106159243046,
+      "unique_buyers": 1.0,
+      "active_days": 0.981139544254538,
+      "median_price": 0.18872441375091048
+    },
+    "active_days": {
+      "purchases": 0.9793504372348927,
+      "unique_buyers": 0.981139544254538,
+      "active_days": 1.0,
+      "median_price": 0.16501256489589833
+    },
+    "median_price": {
+      "purchases": 0.19713059205414415,
+      "unique_buyers": 0.18872441375091048,
+      "active_days": 0.16501256489589833,
+      "median_price": 1.0
+    }
+  },
+  "daily_records_min": 22613,
+  "daily_records_max": 71072,
+  "modifications": {
+    "records_removed": 0,
+    "values_imputed": 0,
+    "outliers_clipped": 0
+  }
+}
+```
+
+Decision: Validated representations and retained all observations; no model-specific cleaning fitted.
+
+## R1 notebook execution — 2026-12-07T14:15:19+05:30
+
+Command: `python scripts/execute_notebook.py`
+
+Python 3.12.15 / Darwin arm64
+
+Configuration and versions:
+
+```json
+{
+  "config": {},
+  "versions": {
+    "pandas": "3.1.2",
+    "numpy": "2.5.5",
+    "pyarrow": "26.0.1",
+    "matplotlib": "3.10.8"
+  }
+}
+```
+
+Measured results:
+
+```json
+{
+  "code_cells_executed": 17
+}
+```
+
+Decision: All notebook cells executed using the project .venv; development EDA only.

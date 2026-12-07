@@ -57,7 +57,12 @@ python -m pip freeze --all --exclude-editable > requirements.lock.txt
 | nbformat / nbclient / ipykernel | Reproducible notebook creation and execution |
 
 PyTorch, FAISS, LightGBM and FastAPI will be added when their milestones require
-them. Notebook execution uses the project interpreter and a temporary local
+them. The educational notebook adds schema checks, missingness/duplicate diagnostics,
+outlier inspection, category charts, an article-level correlation heatmap and
+lossless type comparisons, with explanations before each code cell. No diagnostic
+flag removes or imputes observations.
+
+Notebook execution uses the project interpreter and a temporary local
 kernel specification; no notebook server is required.
 
 ## Prepare the three CSVs

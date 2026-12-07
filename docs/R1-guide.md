@@ -171,3 +171,19 @@ exists, skip it, or use a copied config with a fresh output directory. EDA can b
 rerun and appends another measured log entry; timings may change. The notebook
 uses the default prepared/report paths. No raw data, processed data, benchmark
 CSV, credentials, checkpoints or model artifacts are committed.
+
+## Educational notebook extension
+
+`notebooks/eda.ipynb` now teaches raw header inspection, development-scoped metadata
+schemas, missing counts/percentages, exact-record versus pair duplicates, numeric
+quantiles/IQR diagnostics, categorical distributions, article-level Spearman
+relationships, daily volume and verified type/memory comparisons. Every important
+code cell has preceding Markdown and outputs interpret actual computed values.
+The final ledger explains why missingness, duplicates and potential outliers are
+retained. Five small PNGs are under `docs/figures/r1/educational/`.
+
+Re-execute with `python scripts/execute_notebook.py`. Original R1 benchmark
+timings remain labelled as the prior logged run; educational diagnostics are
+computed fresh and logged separately. Transaction exploration uses W1–W11 only;
+metadata distributions refer to development-observed entities, never the heldout
+customer or article population. The notebook adds no model preprocessing.
