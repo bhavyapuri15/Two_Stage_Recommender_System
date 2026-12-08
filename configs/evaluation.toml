@@ -1,0 +1,11 @@
+prepared_dir = "data/processed/r1"
+label_weeks = [9, 10, 11]
+subset_modes = [true, false]
+ranking_k = 12
+candidate_ks = [100, 200]
+head_fraction = 0.10
+
+[bootstrap]
+iterations = 2000
+confidence = 0.95
+seed = 42
