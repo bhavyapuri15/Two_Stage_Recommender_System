@@ -2155,3 +2155,435 @@ Measured results:
 ```
 
 Decision: All notebook cells executed using the project .venv; development EDA only.
+
+## R2 development fold verification — 2026-12-08T13:52:03+05:30
+
+Command: `python scripts/check_evaluation.py --config configs/evaluation.toml`
+
+Python 3.12.15 / Darwin arm64
+
+Configuration and versions:
+
+```json
+{
+  "config": {
+    "prepared_dir": "data/processed/r1",
+    "label_weeks": [
+      9,
+      10,
+      11
+    ],
+    "subset_modes": [
+      true,
+      false
+    ],
+    "ranking_k": 12,
+    "candidate_ks": [
+      100,
+      200
+    ],
+    "head_fraction": 0.1,
+    "bootstrap": {
+      "iterations": 2000,
+      "confidence": 0.95,
+      "seed": 42
+    }
+  },
+  "versions": {
+    "pandas": "3.1.2",
+    "numpy": "2.5.5",
+    "pyarrow": "26.0.1",
+    "matplotlib": "3.10.8"
+  }
+}
+```
+
+Measured results:
+
+```json
+{
+  "tests": {
+    "dependencies": {
+      "command": "python -m pip --no-cache-dir check",
+      "exit_status": 0,
+      "stdout": "No broken requirements found.",
+      "stderr": ""
+    },
+    "pytest": {
+      "command": "python -m pytest -q",
+      "exit_status": 0,
+      "stdout": "........................................................................ [ 50%]\n.......................................................................  [100%]\n143 passed in 1.79s",
+      "stderr": ""
+    }
+  },
+  "folds": [
+    {
+      "label_week": 9,
+      "subset": true,
+      "cutoff": "2020-08-26",
+      "history_transactions": 233690,
+      "historical_customers": 38531,
+      "eligible_articles": 21168,
+      "label_transactions": 28124,
+      "evaluation_customers": 7982,
+      "cold_start_customers": 3028,
+      "returning_customers": 4954,
+      "ranker_inputs": [
+        {
+          "label_week": 7,
+          "cutoff": "2020-08-12",
+          "history_transactions": 180985
+        },
+        {
+          "label_week": 8,
+          "cutoff": "2020-08-19",
+          "history_transactions": 208391
+        }
+      ]
+    },
+    {
+      "label_week": 10,
+      "subset": true,
+      "cutoff": "2020-09-02",
+      "history_transactions": 261814,
+      "historical_customers": 41559,
+      "eligible_articles": 22293,
+      "label_transactions": 26682,
+      "evaluation_customers": 7600,
+      "cold_start_customers": 2670,
+      "returning_customers": 4930,
+      "ranker_inputs": [
+        {
+          "label_week": 8,
+          "cutoff": "2020-08-19",
+          "history_transactions": 208391
+        },
+        {
+          "label_week": 9,
+          "cutoff": "2020-08-26",
+          "history_transactions": 233690
+        }
+      ]
+    },
+    {
+      "label_week": 11,
+      "subset": true,
+      "cutoff": "2020-09-09",
+      "history_transactions": 288496,
+      "historical_customers": 44229,
+      "eligible_articles": 23409,
+      "label_transactions": 24945,
+      "evaluation_customers": 7144,
+      "cold_start_customers": 2351,
+      "returning_customers": 4793,
+      "ranker_inputs": [
+        {
+          "label_week": 9,
+          "cutoff": "2020-08-26",
+          "history_transactions": 233690
+        },
+        {
+          "label_week": 10,
+          "cutoff": "2020-09-02",
+          "history_transactions": 261814
+        }
+      ]
+    },
+    {
+      "label_week": 9,
+      "subset": false,
+      "cutoff": "2020-08-26",
+      "history_transactions": 2343573,
+      "historical_customers": 386841,
+      "eligible_articles": 35882,
+      "label_transactions": 283181,
+      "evaluation_customers": 80253,
+      "cold_start_customers": 30646,
+      "returning_customers": 49607,
+      "ranker_inputs": [
+        {
+          "label_week": 7,
+          "cutoff": "2020-08-12",
+          "history_transactions": 1821718
+        },
+        {
+          "label_week": 8,
+          "cutoff": "2020-08-19",
+          "history_transactions": 2086929
+        }
+      ]
+    },
+    {
+      "label_week": 10,
+      "subset": false,
+      "cutoff": "2020-09-02",
+      "history_transactions": 2626754,
+      "historical_customers": 417487,
+      "eligible_articles": 37196,
+      "label_transactions": 264657,
+      "evaluation_customers": 75822,
+      "cold_start_customers": 26944,
+      "returning_customers": 48878,
+      "ranker_inputs": [
+        {
+          "label_week": 8,
+          "cutoff": "2020-08-19",
+          "history_transactions": 2086929
+        },
+        {
+          "label_week": 9,
+          "cutoff": "2020-08-26",
+          "history_transactions": 2343573
+        }
+      ]
+    },
+    {
+      "label_week": 11,
+      "subset": false,
+      "cutoff": "2020-09-09",
+      "history_transactions": 2891411,
+      "historical_customers": 444431,
+      "eligible_articles": 38603,
+      "label_transactions": 255241,
+      "evaluation_customers": 72019,
+      "cold_start_customers": 23512,
+      "returning_customers": 48507,
+      "ranker_inputs": [
+        {
+          "label_week": 9,
+          "cutoff": "2020-08-26",
+          "history_transactions": 2343573
+        },
+        {
+          "label_week": 10,
+          "cutoff": "2020-09-02",
+          "history_transactions": 2626754
+        }
+      ]
+    }
+  ],
+  "elapsed_seconds": 39.28214970801491,
+  "final_fold_definition": {
+    "label_week": 12,
+    "executed": false
+  }
+}
+```
+
+Decision: W9-W11 inputs/labels verified; W12 outcomes untouched. No recommender performance measured.
+
+## R2 development fold verification — 2026-12-08T13:54:02+05:30
+
+Command: `python scripts/check_evaluation.py --config configs/evaluation.toml`
+
+Python 3.12.15 / Darwin arm64
+
+Configuration and versions:
+
+```json
+{
+  "config": {
+    "prepared_dir": "data/processed/r1",
+    "label_weeks": [
+      9,
+      10,
+      11
+    ],
+    "subset_modes": [
+      true,
+      false
+    ],
+    "ranking_k": 12,
+    "candidate_ks": [
+      100,
+      200
+    ],
+    "head_fraction": 0.1,
+    "bootstrap": {
+      "iterations": 2000,
+      "confidence": 0.95,
+      "seed": 42
+    }
+  },
+  "versions": {
+    "pandas": "3.1.2",
+    "numpy": "2.5.5",
+    "pyarrow": "26.0.1",
+    "matplotlib": "3.10.8"
+  }
+}
+```
+
+Measured results:
+
+```json
+{
+  "tests": {
+    "dependencies": {
+      "command": "python -m pip --no-cache-dir check",
+      "exit_status": 0,
+      "stdout": "No broken requirements found.",
+      "stderr": ""
+    },
+    "pytest": {
+      "command": "python -m pytest -q",
+      "exit_status": 0,
+      "stdout": "........................................................................ [ 47%]\n........................................................................ [ 94%]\n.........                                                                [100%]\n153 passed in 1.87s",
+      "stderr": ""
+    }
+  },
+  "folds": [
+    {
+      "label_week": 9,
+      "subset": true,
+      "cutoff": "2020-08-26",
+      "history_transactions": 233690,
+      "historical_customers": 38531,
+      "eligible_articles": 21168,
+      "label_transactions": 28124,
+      "evaluation_customers": 7982,
+      "cold_start_customers": 3028,
+      "returning_customers": 4954,
+      "ranker_inputs": [
+        {
+          "label_week": 7,
+          "cutoff": "2020-08-12",
+          "history_transactions": 180985
+        },
+        {
+          "label_week": 8,
+          "cutoff": "2020-08-19",
+          "history_transactions": 208391
+        }
+      ]
+    },
+    {
+      "label_week": 10,
+      "subset": true,
+      "cutoff": "2020-09-02",
+      "history_transactions": 261814,
+      "historical_customers": 41559,
+      "eligible_articles": 22293,
+      "label_transactions": 26682,
+      "evaluation_customers": 7600,
+      "cold_start_customers": 2670,
+      "returning_customers": 4930,
+      "ranker_inputs": [
+        {
+          "label_week": 8,
+          "cutoff": "2020-08-19",
+          "history_transactions": 208391
+        },
+        {
+          "label_week": 9,
+          "cutoff": "2020-08-26",
+          "history_transactions": 233690
+        }
+      ]
+    },
+    {
+      "label_week": 11,
+      "subset": true,
+      "cutoff": "2020-09-09",
+      "history_transactions": 288496,
+      "historical_customers": 44229,
+      "eligible_articles": 23409,
+      "label_transactions": 24945,
+      "evaluation_customers": 7144,
+      "cold_start_customers": 2351,
+      "returning_customers": 4793,
+      "ranker_inputs": [
+        {
+          "label_week": 9,
+          "cutoff": "2020-08-26",
+          "history_transactions": 233690
+        },
+        {
+          "label_week": 10,
+          "cutoff": "2020-09-02",
+          "history_transactions": 261814
+        }
+      ]
+    },
+    {
+      "label_week": 9,
+      "subset": false,
+      "cutoff": "2020-08-26",
+      "history_transactions": 2343573,
+      "historical_customers": 386841,
+      "eligible_articles": 35882,
+      "label_transactions": 283181,
+      "evaluation_customers": 80253,
+      "cold_start_customers": 30646,
+      "returning_customers": 49607,
+      "ranker_inputs": [
+        {
+          "label_week": 7,
+          "cutoff": "2020-08-12",
+          "history_transactions": 1821718
+        },
+        {
+          "label_week": 8,
+          "cutoff": "2020-08-19",
+          "history_transactions": 2086929
+        }
+      ]
+    },
+    {
+      "label_week": 10,
+      "subset": false,
+      "cutoff": "2020-09-02",
+      "history_transactions": 2626754,
+      "historical_customers": 417487,
+      "eligible_articles": 37196,
+      "label_transactions": 264657,
+      "evaluation_customers": 75822,
+      "cold_start_customers": 26944,
+      "returning_customers": 48878,
+      "ranker_inputs": [
+        {
+          "label_week": 8,
+          "cutoff": "2020-08-19",
+          "history_transactions": 2086929
+        },
+        {
+          "label_week": 9,
+          "cutoff": "2020-08-26",
+          "history_transactions": 2343573
+        }
+      ]
+    },
+    {
+      "label_week": 11,
+      "subset": false,
+      "cutoff": "2020-09-09",
+      "history_transactions": 2891411,
+      "historical_customers": 444431,
+      "eligible_articles": 38603,
+      "label_transactions": 255241,
+      "evaluation_customers": 72019,
+      "cold_start_customers": 23512,
+      "returning_customers": 48507,
+      "ranker_inputs": [
+        {
+          "label_week": 9,
+          "cutoff": "2020-08-26",
+          "history_transactions": 2343573
+        },
+        {
+          "label_week": 10,
+          "cutoff": "2020-09-02",
+          "history_transactions": 2626754
+        }
+      ]
+    }
+  ],
+  "elapsed_seconds": 41.6611792499898,
+  "final_fold_definition": {
+    "label_week": 12,
+    "executed": false
+  }
+}
+```
+
+Decision: W9-W11 inputs/labels verified; W12 outcomes untouched. No recommender performance measured.

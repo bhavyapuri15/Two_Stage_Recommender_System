@@ -5,9 +5,9 @@ week using the Kaggle H&M Personalized Fashion Recommendations dataset.
 This internship portfolio project prioritises mathematical correctness,
 reproducibility, evaluation integrity and explainable engineering.
 
-**Current milestone: R1.** Typed Parquet preparation, a stable customer subset,
-development-only loaders and EDA are implemented and run. W12 is stored separately.
-There are no trained models or recommendation results; R2–R8 are not implemented.
+**Current milestone: R2.** Typed data preparation, educational EDA, temporal fold
+construction, ranking metrics, paired bootstrap and synthetic leakage safeguards
+are implemented. W12 remains sealed. No models are trained; R3–R8 are not implemented.
 See [measured results](docs/R1-results.md), [the implementation guide](docs/R1-guide.md),
 [the design](docs/design/R1.md) and [the run log](docs/log.md).
 
@@ -164,6 +164,46 @@ week_nine = load_development(root, subset=True, weeks=[9])
 large. Week 12 requests fail. Metadata is stored for inspection, not certified
 as historically safe features. No globally fitted model ID mapping exists.
 
+## R2 evaluation framework
+
+Read [R2 design](docs/design/R2.md) for exact metric definitions and conventions,
+and [development fold checks](docs/R2-results.md) for measured populations.
+
+```bash
+python -m pytest -q
+python scripts/check_evaluation.py --config configs/evaluation.toml
+```
+
+The checker runs dependency/tests and audits W9–W11 in subset and full mode,
+including historical ranker cutoffs. It logs counts, not model performance.
+`configs/evaluation.toml` records ranking K=12, candidate Ks=100/200, head
+fraction=0.10 and paired-bootstrap settings for future experiments.
+
+```python
+from recsys.folds import build_dataset, load_ground_truth, evaluation_population
+
+prediction_inputs = build_dataset(9, subset=True)  # Loads W1–W8 only
+labels = load_ground_truth(9, subset=True)          # Evaluation-side W9 purchases
+population = evaluation_population(prediction_inputs, labels)
+# Fit future models using prediction_inputs alone; labels remain evaluator-only.
+```
+
+`ranker_training_inputs(9)` returns separate W7 and W8 input objects with their
+own cutoffs. Maps reserve 0 for unknowns, fit only history and preserve original
+IDs. Unknown customers are marked for R3's future popularity fallback. Static
+metadata attributes are excluded until historical availability is established.
+
+`recsys.metrics.evaluate_rankings` returns per-user and macro metrics, coverage,
+tail segment size and eligibility diagnostics. Missing predictions are empty;
+duplicate predictions retain their original positions. Ineligible recommendations
+or candidates fail by default. `paired_bootstrap_ci` aligns ID-keyed per-user
+scores within a single fold. Do not pool repeated customer-week rows as if they
+were independent. No real recommender performance is claimed by R2 tests.
+
+The final fold can be described with `get_fold(12)`. All dataset/outcome access
+for W12 raises `FinalTestAccessError` before reading the source; R7 must supply
+an explicit frozen-run workflow. No `configs/final.yaml` exists yet.
+
 ## Repository layout
 
 | Path | Role |
@@ -175,6 +215,9 @@ as historically safe features. No globally fitted model ID mapping exists.
 | `notebooks/eda.ipynb` / `scripts/execute_notebook.py` | Executed teaching notebook and local execution runner |
 | `src/recsys/runlog.py` | Commands, configurations, versions, measured results and decisions |
 | `tests/test_data.py` / `tests/test_analysis.py` | Synthetic R1 correctness tests |
+| `src/recsys/folds.py` / `src/recsys/metrics.py` | Point-in-time inputs, separate labels, metrics and paired uncertainty |
+| `tests/test_folds.py` / `tests/test_metrics.py` / `tests/test_leakage.py` | Synthetic R2 correctness and canary tests |
+| `scripts/check_evaluation.py` / `configs/evaluation.toml` | Logged development-fold verification and evaluation defaults |
 | `scripts/check_setup.py` / `tests/test_setup.py` | R0 environment/header checks retained |
 | `data/raw/` | Original CSVs, ignored |
 | `data/processed/r1/` | Metadata, development, subset and isolated heldout Parquet, ignored |
