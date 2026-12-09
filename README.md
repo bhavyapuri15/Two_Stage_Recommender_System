@@ -5,9 +5,9 @@ week using the Kaggle H&M Personalized Fashion Recommendations dataset.
 This internship portfolio project prioritises mathematical correctness,
 reproducibility, evaluation integrity and explainable engineering.
 
-**Current milestone: R2.** Typed data preparation, educational EDA, temporal fold
-construction, ranking metrics, paired bootstrap and synthetic leakage safeguards
-are implemented. W12 remains sealed. No models are trained; R3–R8 are not implemented.
+**Current milestone: R3.** Six classical baselines, development-fold comparisons,
+paired bootstrap intervals and recommendation-level leakage tests are implemented.
+W12 remains sealed. Neural retrieval and learned ranking (R4–R8) are not implemented.
 See [measured results](docs/R1-results.md), [the implementation guide](docs/R1-guide.md),
 [the design](docs/design/R1.md) and [the run log](docs/log.md).
 
@@ -204,6 +204,48 @@ The final fold can be described with `get_fold(12)`. All dataset/outcome access
 for W12 raises `FinalTestAccessError` before reading the source; R7 must supply
 an explicit frozen-run workflow. No `configs/final.yaml` exists yet.
 
+## R3 classical baselines
+
+Read [the baseline design](docs/design/R3.md) and [measured development results](docs/results.md).
+`BaselineSuite` fits recent popularity, time-decayed popularity, repeat purchase,
+item-cosine CF, recency-weighted cooccurrence and an ordered-quota hybrid using
+only R2 `PredictionInputs`. No label purchases are used during fitting.
+
+```python
+from recsys.folds import build_dataset
+from recsys.baselines import BaselineSuite
+import tomllib
+
+config = tomllib.loads(open("configs/baselines.toml").read())
+inputs = build_dataset(9, subset=True)
+models = BaselineSuite(inputs, config["profiles"]["A"])
+# customer_ids is an explicit batch of original customer IDs to score.
+ranked = models.recommend("hybrid", customer_ids, k=200)
+# Each Candidate preserves article_id, score and source/rank/score provenance.
+```
+
+```bash
+python -m pytest -q
+python scripts/run_baselines.py --config configs/baselines.toml --mode subset
+# Select the bundle using mean development hybrid MAP, then run full data:
+python scripts/run_baselines.py --config configs/baselines.toml --mode full --profile A
+python scripts/summarize_baselines.py --subset-run outputs/r3/RUN/results.json --full-run outputs/r3/FULL_RUN/results.json
+```
+
+Replace the result paths with the paths printed by each run. Results are macro
+averages over each fold's full label-purchaser population, including cold-start
+customers. Subset and full tasks have different eligible catalogues. The hybrid
+uses separate K=12/100/200 quotas; actual candidate pools at each K are evaluated.
+Sparse item graphs are built in bounded blocks and pruned per source item.
+Cold personalised users and short source lists use historical popularity fallback.
+No raw similarity scores from unlike sources are added in the hybrid.
+
+Per-user scores and exact artifact/config/hash reports stay in ignored `outputs/r3/`.
+Each completed fold appends actual metrics and paired intervals to `docs/log.md`.
+Bootstrap intervals are within-fold; development search results are not an unbiased
+final-test estimate. The full W9 pilot gates later full folds by runtime and RSS.
+The results report identifies the strongest methods without assuming the hybrid wins.
+
 ## Repository layout
 
 | Path | Role |
@@ -218,6 +260,9 @@ an explicit frozen-run workflow. No `configs/final.yaml` exists yet.
 | `src/recsys/folds.py` / `src/recsys/metrics.py` | Point-in-time inputs, separate labels, metrics and paired uncertainty |
 | `tests/test_folds.py` / `tests/test_metrics.py` / `tests/test_leakage.py` | Synthetic R2 correctness and canary tests |
 | `scripts/check_evaluation.py` / `configs/evaluation.toml` | Logged development-fold verification and evaluation defaults |
+| `src/recsys/baselines.py` / `configs/baselines.toml` | Six fitted classical sources and small development parameter search |
+| `scripts/run_baselines.py` / `scripts/summarize_baselines.py` | Logged experiments, paired comparisons, figures and measured result tables |
+| `tests/test_baselines.py` / `tests/test_leakage.py` | Hand-computed sparse/score examples and recommendation invariance canaries |
 | `scripts/check_setup.py` / `tests/test_setup.py` | R0 environment/header checks retained |
 | `data/raw/` | Original CSVs, ignored |
 | `data/processed/r1/` | Metadata, development, subset and isolated heldout Parquet, ignored |

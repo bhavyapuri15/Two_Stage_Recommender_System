@@ -1,0 +1,513 @@
+# R3 classical recommendation baselines
+
+All numbers below are measured development results. W12 outcomes were not accessed. R4 is not implemented.
+
+Subset artifact: `outputs/r3/20261210-014303-665715/results.json`.
+
+Full artifact: `outputs/r3/20261210-014610-412180/results.json`.
+
+## Selection and search
+
+Two predeclared parameter bundles were compared on W9-W11. Bundle **A** was selected by highest unweighted mean hybrid MAP@12 (ties by name). This selects a coherent source/quota bundle; it does not independently optimise every single source. Full development runs use that selected bundle without further tuning.
+
+| Bundle | Model | Mean MAP@12 | Mean Candidate Recall@100 | Mean Candidate Recall@200 |
+| --- | --- | ---: | ---: | ---: |
+| A | recent | 0.006556 | 0.103665 | 0.166921 |
+| A | decayed | 0.006636 | 0.103561 | 0.160434 |
+| A | repeat | 0.021296 | 0.087438 | 0.116705 |
+| A | cosine | 0.007146 | 0.062305 | 0.095619 |
+| A | cooccurrence | 0.011092 | 0.087815 | 0.120444 |
+| A | hybrid | 0.020377 | 0.103301 | 0.143680 |
+| B | recent | 0.006457 | 0.100891 | 0.159351 |
+| B | decayed | 0.006103 | 0.091791 | 0.144073 |
+| B | repeat | 0.019568 | 0.087438 | 0.116705 |
+| B | cosine | 0.007208 | 0.059946 | 0.088660 |
+| B | cooccurrence | 0.011116 | 0.088147 | 0.121684 |
+| B | hybrid | 0.009359 | 0.098631 | 0.136711 |
+
+### Selected configuration
+
+```json
+{
+  "recent_days": 7,
+  "decay_half_life": 7.0,
+  "repeat_strategy": "recency",
+  "cosine_days": 56,
+  "cooccurrence_days": 28,
+  "cooccurrence_half_life": 7.0,
+  "neighbours": 30,
+  "block_size": 32,
+  "max_block_nnz": 3000000,
+  "priority": [
+    "repeat",
+    "cosine",
+    "cooccurrence",
+    "decayed",
+    "recent"
+  ],
+  "quotas_12": [
+    2,
+    4,
+    2,
+    3,
+    1
+  ],
+  "quotas_100": [
+    10,
+    40,
+    25,
+    20,
+    5
+  ],
+  "quotas_200": [
+    20,
+    80,
+    50,
+    40,
+    10
+  ]
+}
+```
+
+A favours shorter fashion trends and repeat priority. B broadens history/neighbours and moves collaborative sources earlier. This small bundled search does not isolate each parameter’s causal contribution or establish a global optimum. Development selection scores are optimistic estimates, not frozen final-test claims. The exploratory intervals are not adjusted for multiple model/metric comparisons.
+
+Hybrid quotas are source-order-specific and differ at K=12/100/200. Duplicates do not consume a new-item quota; global historical popularity fills remaining slots. Scores from unlike sources are not summed. K=100 pools are evaluated separately rather than assumed to be prefixes of K=200.
+
+## Visual comparison
+
+![Measured development comparison](figures/r3/benchmarks.png)
+
+## Subset: selected bundle A
+
+| Week | Model | MAP@12 | P@12 | R@12 | NDCG@12 | CR@100 | CR@200 | Coverage@12 | Tail R@12 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| W9 | recent | 0.006904 | 0.005178 | 0.023382 | 0.013509 | 0.110503 | 0.172388 | 0.000567 | 0.000000 |
+| W9 | decayed | 0.006251 | 0.004448 | 0.020943 | 0.012141 | 0.102659 | 0.152817 | 0.000567 | 0.000000 |
+| W9 | repeat | 0.019111 | 0.007527 | 0.036320 | 0.027608 | 0.076200 | 0.103190 | 0.496740 | 0.019446 |
+| W9 | cosine | 0.006651 | 0.003873 | 0.018035 | 0.011521 | 0.054240 | 0.083525 | 0.761905 | 0.013118 |
+| W9 | cooccurrence | 0.011082 | 0.006327 | 0.027011 | 0.018712 | 0.075847 | 0.107446 | 0.307067 | 0.009143 |
+| W9 | hybrid | 0.018281 | 0.007152 | 0.035642 | 0.026495 | 0.098328 | 0.135414 | 0.627220 | 0.015885 |
+| W10 | recent | 0.006824 | 0.005186 | 0.020945 | 0.013088 | 0.106742 | 0.171044 | 0.000538 | 0.000000 |
+| W10 | decayed | 0.007210 | 0.005219 | 0.021376 | 0.013570 | 0.107492 | 0.169700 | 0.000538 | 0.000000 |
+| W10 | repeat | 0.022101 | 0.008004 | 0.040993 | 0.031024 | 0.090909 | 0.120664 | 0.489257 | 0.025772 |
+| W10 | cosine | 0.007860 | 0.004046 | 0.019390 | 0.012786 | 0.065351 | 0.100598 | 0.708563 | 0.014252 |
+| W10 | cooccurrence | 0.011948 | 0.006524 | 0.029791 | 0.019828 | 0.091501 | 0.124035 | 0.287444 | 0.011473 |
+| W10 | hybrid | 0.020945 | 0.007423 | 0.039922 | 0.029548 | 0.104623 | 0.146299 | 0.580990 | 0.021771 |
+| W11 | recent | 0.005940 | 0.004339 | 0.018895 | 0.011435 | 0.093749 | 0.157332 | 0.000513 | 0.000000 |
+| W11 | decayed | 0.006446 | 0.004876 | 0.021130 | 0.012541 | 0.100533 | 0.158785 | 0.000513 | 0.000000 |
+| W11 | repeat | 0.022677 | 0.008574 | 0.041251 | 0.031997 | 0.095206 | 0.126262 | 0.475074 | 0.028324 |
+| W11 | cosine | 0.006926 | 0.003826 | 0.017515 | 0.011585 | 0.067325 | 0.102735 | 0.672476 | 0.014904 |
+| W11 | cooccurrence | 0.010247 | 0.006754 | 0.028591 | 0.018295 | 0.096098 | 0.129851 | 0.252424 | 0.009100 |
+| W11 | hybrid | 0.021904 | 0.008107 | 0.041752 | 0.031228 | 0.106952 | 0.149326 | 0.545645 | 0.022221 |
+
+Equal-weight mean across the completed development folds:
+
+| Model | MAP@12 | P@12 | R@12 | NDCG@12 | CR@100 | CR@200 | Coverage@12 | Tail R@12 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| recent | 0.006556 | 0.004901 | 0.021074 | 0.012677 | 0.103665 | 0.166921 | 0.000539 | 0.000000 |
+| decayed | 0.006636 | 0.004848 | 0.021150 | 0.012751 | 0.103561 | 0.160434 | 0.000539 | 0.000000 |
+| repeat | 0.021296 | 0.008035 | 0.039521 | 0.030209 | 0.087438 | 0.116705 | 0.487024 | 0.024514 |
+| cosine | 0.007146 | 0.003915 | 0.018313 | 0.011964 | 0.062305 | 0.095619 | 0.714315 | 0.014091 |
+| cooccurrence | 0.011092 | 0.006535 | 0.028464 | 0.018945 | 0.087815 | 0.120444 | 0.282312 | 0.009905 |
+| hybrid | 0.020377 | 0.007561 | 0.039105 | 0.029090 | 0.103301 | 0.143680 | 0.584618 | 0.019959 |
+
+Best mean MAP@12: **repeat (0.021296)**. Best mean CR@100: **recent (0.103665)**. Best mean CR@200: **recent (0.166921)**.
+
+### Cold-start versus returning customers
+
+| Week | Model | Segment | Users | MAP@12 | Recall@12 | NDCG@12 | CR@100 | CR@200 | Tail users |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| W9 | recent | cold_start | 3028 | 0.006874 | 0.022830 | 0.013284 | 0.109305 | 0.172059 | 2278 |
+| W9 | recent | returning | 4954 | 0.006922 | 0.023719 | 0.013647 | 0.111235 | 0.172588 | 3767 |
+| W9 | decayed | cold_start | 3028 | 0.006358 | 0.021541 | 0.012323 | 0.104994 | 0.152364 | 2278 |
+| W9 | decayed | returning | 4954 | 0.006186 | 0.020578 | 0.012029 | 0.101231 | 0.153093 | 3767 |
+| W9 | repeat | cold_start | 3028 | 0.005359 | 0.015846 | 0.010207 | 0.058508 | 0.084930 | 2278 |
+| W9 | repeat | returning | 4954 | 0.027517 | 0.048834 | 0.038244 | 0.087013 | 0.114351 | 3767 |
+| W9 | cosine | cold_start | 3028 | 0.005359 | 0.015846 | 0.010207 | 0.058508 | 0.084930 | 2278 |
+| W9 | cosine | returning | 4954 | 0.007441 | 0.019373 | 0.012324 | 0.051632 | 0.082665 | 3767 |
+| W9 | cooccurrence | cold_start | 3028 | 0.005359 | 0.015846 | 0.010207 | 0.058508 | 0.084930 | 2278 |
+| W9 | cooccurrence | returning | 4954 | 0.014580 | 0.033836 | 0.023911 | 0.086445 | 0.121208 | 3767 |
+| W9 | hybrid | cold_start | 3028 | 0.005864 | 0.016563 | 0.010674 | 0.074253 | 0.110725 | 2278 |
+| W9 | hybrid | returning | 4954 | 0.025870 | 0.047304 | 0.036164 | 0.113044 | 0.150504 | 3767 |
+| W10 | recent | cold_start | 2670 | 0.005773 | 0.019191 | 0.011705 | 0.101143 | 0.168295 | 1995 |
+| W10 | recent | returning | 4930 | 0.007394 | 0.021895 | 0.013836 | 0.109774 | 0.172533 | 3665 |
+| W10 | decayed | cold_start | 2670 | 0.006860 | 0.019820 | 0.012873 | 0.106732 | 0.170113 | 1995 |
+| W10 | decayed | returning | 4930 | 0.007399 | 0.022218 | 0.013948 | 0.107904 | 0.169477 | 3665 |
+| W10 | repeat | cold_start | 2670 | 0.005583 | 0.014542 | 0.010212 | 0.067992 | 0.102112 | 1995 |
+| W10 | repeat | returning | 4930 | 0.031046 | 0.055319 | 0.042295 | 0.103321 | 0.130711 | 3665 |
+| W10 | cosine | cold_start | 2670 | 0.005583 | 0.014542 | 0.010212 | 0.067992 | 0.102112 | 1995 |
+| W10 | cosine | returning | 4930 | 0.009093 | 0.022016 | 0.014180 | 0.063921 | 0.099778 | 3665 |
+| W10 | cooccurrence | cold_start | 2670 | 0.005583 | 0.014542 | 0.010212 | 0.067992 | 0.102112 | 1995 |
+| W10 | cooccurrence | returning | 4930 | 0.015395 | 0.038049 | 0.025036 | 0.104233 | 0.135909 | 3665 |
+| W10 | hybrid | cold_start | 2670 | 0.006111 | 0.014692 | 0.010619 | 0.072797 | 0.114170 | 1995 |
+| W10 | hybrid | returning | 4930 | 0.028979 | 0.053586 | 0.039799 | 0.121860 | 0.163700 | 3665 |
+| W11 | recent | cold_start | 2351 | 0.006047 | 0.018563 | 0.011259 | 0.093480 | 0.161018 | 1636 |
+| W11 | recent | returning | 4793 | 0.005888 | 0.019058 | 0.011522 | 0.093881 | 0.155523 | 3497 |
+| W11 | decayed | cold_start | 2351 | 0.006484 | 0.023156 | 0.013108 | 0.097869 | 0.161898 | 1636 |
+| W11 | decayed | returning | 4793 | 0.006427 | 0.020137 | 0.012262 | 0.101839 | 0.157258 | 3497 |
+| W11 | repeat | cold_start | 2351 | 0.004043 | 0.011894 | 0.008110 | 0.073228 | 0.106187 | 1636 |
+| W11 | repeat | returning | 4793 | 0.031817 | 0.055651 | 0.043713 | 0.105986 | 0.136109 | 3497 |
+| W11 | cosine | cold_start | 2351 | 0.004043 | 0.011894 | 0.008110 | 0.073228 | 0.106187 | 1636 |
+| W11 | cosine | returning | 4793 | 0.008341 | 0.020271 | 0.013290 | 0.064430 | 0.101041 | 3497 |
+| W11 | cooccurrence | cold_start | 2351 | 0.004043 | 0.011894 | 0.008110 | 0.073228 | 0.106187 | 1636 |
+| W11 | cooccurrence | returning | 4793 | 0.013290 | 0.036780 | 0.023291 | 0.107316 | 0.141458 | 3497 |
+| W11 | hybrid | cold_start | 2351 | 0.006175 | 0.019586 | 0.012006 | 0.073249 | 0.115387 | 1636 |
+| W11 | hybrid | returning | 4793 | 0.029619 | 0.052624 | 0.040657 | 0.123484 | 0.165973 | 3497 |
+
+### Eligibility and retrieval ceilings
+
+| Week | Model | Eligibility R@12 ceiling | Candidate R@12 ceiling, C=100 | Candidate R@12 ceiling, C=200 | Tail users |
+| --- | --- | ---: | ---: | ---: | ---: |
+| W9 | recent | 0.912014 | 0.110503 | 0.172388 | 6045 |
+| W9 | decayed | 0.912014 | 0.102659 | 0.152817 | 6045 |
+| W9 | repeat | 0.912014 | 0.076200 | 0.103190 | 6045 |
+| W9 | cosine | 0.912014 | 0.054240 | 0.083525 | 6045 |
+| W9 | cooccurrence | 0.912014 | 0.075847 | 0.107446 | 6045 |
+| W9 | hybrid | 0.912014 | 0.098328 | 0.135414 | 6045 |
+| W10 | recent | 0.906437 | 0.106742 | 0.171044 | 5660 |
+| W10 | decayed | 0.906437 | 0.107492 | 0.169700 | 5660 |
+| W10 | repeat | 0.906437 | 0.090909 | 0.120664 | 5660 |
+| W10 | cosine | 0.906437 | 0.065351 | 0.100598 | 5660 |
+| W10 | cooccurrence | 0.906437 | 0.091501 | 0.124035 | 5660 |
+| W10 | hybrid | 0.906437 | 0.104623 | 0.146299 | 5660 |
+| W11 | recent | 0.905469 | 0.093749 | 0.157332 | 5133 |
+| W11 | decayed | 0.905469 | 0.100533 | 0.158785 | 5133 |
+| W11 | repeat | 0.905469 | 0.095206 | 0.126262 | 5133 |
+| W11 | cosine | 0.905469 | 0.067325 | 0.102735 | 5133 |
+| W11 | cooccurrence | 0.905469 | 0.096098 | 0.129851 | 5133 |
+| W11 | hybrid | 0.905469 | 0.106952 | 0.149326 | 5133 |
+
+### Paired hybrid-minus-source confidence intervals
+
+Within-fold paired customer bootstrap: 2000 resamples, seed 42, 95% percentile intervals. Delta is hybrid minus baseline; relative delta is a fraction (0.10 means 10%) dividing by the baseline mean, undefined at zero. No repeated-user pooling across folds.
+
+| Week | Baseline | Metric | Absolute delta | 95% lower | 95% upper | Relative delta |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| W9 | recent | ap@12 | 0.011377 | 0.009125 | 0.013602 | 1.647850 |
+| W9 | recent | candidate_recall@100 | -0.012174 | -0.017475 | -0.006956 | -0.110170 |
+| W9 | recent | candidate_recall@200 | -0.036974 | -0.043102 | -0.031038 | -0.214483 |
+| W9 | decayed | ap@12 | 0.012029 | 0.009835 | 0.014278 | 1.924237 |
+| W9 | decayed | candidate_recall@100 | -0.004330 | -0.009436 | 0.000500 | -0.042181 |
+| W9 | decayed | candidate_recall@200 | -0.017403 | -0.023127 | -0.012046 | -0.113883 |
+| W9 | repeat | ap@12 | -0.000830 | -0.001580 | -0.000085 | -0.043455 |
+| W9 | repeat | candidate_recall@100 | 0.022129 | 0.018612 | 0.025753 | 0.290403 |
+| W9 | repeat | candidate_recall@200 | 0.032223 | 0.027997 | 0.036229 | 0.312271 |
+| W9 | cosine | ap@12 | 0.011629 | 0.009635 | 0.013826 | 1.748407 |
+| W9 | cosine | candidate_recall@100 | 0.044088 | 0.040398 | 0.048113 | 0.812827 |
+| W9 | cosine | candidate_recall@200 | 0.051889 | 0.047513 | 0.056288 | 0.621242 |
+| W9 | cooccurrence | ap@12 | 0.007199 | 0.005119 | 0.009300 | 0.649561 |
+| W9 | cooccurrence | candidate_recall@100 | 0.022482 | 0.018943 | 0.026237 | 0.296408 |
+| W9 | cooccurrence | candidate_recall@200 | 0.027968 | 0.023867 | 0.031772 | 0.260296 |
+| W10 | recent | ap@12 | 0.014121 | 0.011606 | 0.016772 | 2.069224 |
+| W10 | recent | candidate_recall@100 | -0.002119 | -0.007861 | 0.004025 | -0.019852 |
+| W10 | recent | candidate_recall@200 | -0.024744 | -0.031310 | -0.017918 | -0.144666 |
+| W10 | decayed | ap@12 | 0.013736 | 0.011337 | 0.016230 | 1.905176 |
+| W10 | decayed | candidate_recall@100 | -0.002869 | -0.008721 | 0.003226 | -0.026691 |
+| W10 | decayed | candidate_recall@200 | -0.023401 | -0.029724 | -0.016811 | -0.137894 |
+| W10 | repeat | ap@12 | -0.001155 | -0.002000 | -0.000313 | -0.052277 |
+| W10 | repeat | candidate_recall@100 | 0.013714 | 0.010054 | 0.017424 | 0.150849 |
+| W10 | repeat | candidate_recall@200 | 0.025635 | 0.021725 | 0.029653 | 0.212453 |
+| W10 | cosine | ap@12 | 0.013085 | 0.010695 | 0.015507 | 1.664676 |
+| W10 | cosine | candidate_recall@100 | 0.039272 | 0.035346 | 0.043208 | 0.600943 |
+| W10 | cosine | candidate_recall@200 | 0.045701 | 0.041476 | 0.050231 | 0.454298 |
+| W10 | cooccurrence | ap@12 | 0.008997 | 0.006687 | 0.011572 | 0.753042 |
+| W10 | cooccurrence | candidate_recall@100 | 0.013122 | 0.009459 | 0.016909 | 0.143409 |
+| W10 | cooccurrence | candidate_recall@200 | 0.022264 | 0.018513 | 0.025996 | 0.179497 |
+| W11 | recent | ap@12 | 0.015964 | 0.013244 | 0.018605 | 2.687383 |
+| W11 | recent | candidate_recall@100 | 0.013203 | 0.007173 | 0.018972 | 0.140834 |
+| W11 | recent | candidate_recall@200 | -0.008006 | -0.015015 | -0.001405 | -0.050886 |
+| W11 | decayed | ap@12 | 0.015458 | 0.012773 | 0.018123 | 2.398321 |
+| W11 | decayed | candidate_recall@100 | 0.006419 | 0.000896 | 0.011988 | 0.063854 |
+| W11 | decayed | candidate_recall@200 | -0.009459 | -0.015844 | -0.003092 | -0.059573 |
+| W11 | repeat | ap@12 | -0.000773 | -0.001678 | 0.000228 | -0.034070 |
+| W11 | repeat | candidate_recall@100 | 0.011746 | 0.008323 | 0.015403 | 0.123380 |
+| W11 | repeat | candidate_recall@200 | 0.023064 | 0.019077 | 0.027163 | 0.182666 |
+| W11 | cosine | ap@12 | 0.014978 | 0.012540 | 0.017509 | 2.162360 |
+| W11 | cosine | candidate_recall@100 | 0.039627 | 0.035406 | 0.043675 | 0.588598 |
+| W11 | cosine | candidate_recall@200 | 0.046591 | 0.042302 | 0.050882 | 0.453506 |
+| W11 | cooccurrence | ap@12 | 0.011657 | 0.009016 | 0.014388 | 1.137672 |
+| W11 | cooccurrence | candidate_recall@100 | 0.010854 | 0.007146 | 0.014479 | 0.112952 |
+| W11 | cooccurrence | candidate_recall@200 | 0.019475 | 0.015414 | 0.023632 | 0.149979 |
+
+### Label-shuffle diagnostics
+
+Predictions fixed; label sets permuted among the same customer IDs using seed 42. No minimum decline is imposed. Constant global-popularity predictions should preserve macro scores under label permutation. Personalised methods may lose their user-specific signal.
+
+| Week | Model | Original MAP@12 | Shuffled MAP@12 | Change |
+| --- | --- | ---: | ---: | ---: |
+| W9 | recent | 0.006904 | 0.006904 | 0.000000 |
+| W9 | decayed | 0.006251 | 0.006251 | 0.000000 |
+| W9 | repeat | 0.019111 | 0.002921 | -0.016191 |
+| W9 | cosine | 0.006651 | 0.001944 | -0.004708 |
+| W9 | cooccurrence | 0.011082 | 0.003605 | -0.007478 |
+| W9 | hybrid | 0.018281 | 0.002837 | -0.015444 |
+| W10 | recent | 0.006824 | 0.006824 | 0.000000 |
+| W10 | decayed | 0.007210 | 0.007210 | 0.000000 |
+| W10 | repeat | 0.022101 | 0.002994 | -0.019107 |
+| W10 | cosine | 0.007860 | 0.002111 | -0.005749 |
+| W10 | cooccurrence | 0.011948 | 0.003081 | -0.008867 |
+| W10 | hybrid | 0.020945 | 0.003441 | -0.017504 |
+| W11 | recent | 0.005940 | 0.005940 | 0.000000 |
+| W11 | decayed | 0.006446 | 0.006446 | 0.000000 |
+| W11 | repeat | 0.022677 | 0.002312 | -0.020365 |
+| W11 | cosine | 0.006926 | 0.001325 | -0.005601 |
+| W11 | cooccurrence | 0.010247 | 0.002604 | -0.007643 |
+| W11 | hybrid | 0.021904 | 0.003791 | -0.018113 |
+
+### Runtime and sparse storage
+
+| Week | Suite fit s | Whole fold s, incl bootstrap | Process peak RSS GiB | Cosine graph MiB | Cooccurrence graph MiB | Largest sparse product block nnz |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| W9 | 2.58 | 21.65 | 0.372 | 5.49 | 3.46 | 12310 |
+| W10 | 2.51 | 20.90 | 0.433 | 5.45 | 3.35 | 9892 |
+| W11 | 2.65 | 19.79 | 0.517 | 5.47 | 3.25 | 10822 |
+
+Recommendation generation and evaluation timings by model (means over completed folds):
+
+| Model | Recommend s | Evaluate/shuffle s |
+| --- | ---: | ---: |
+| recent | 1.24 | 1.07 |
+| decayed | 1.26 | 1.11 |
+| repeat | 1.27 | 1.11 |
+| cosine | 1.77 | 1.15 |
+| cooccurrence | 1.61 | 1.10 |
+| hybrid | 3.03 | 1.16 |
+## Full: selected bundle A
+
+| Week | Model | MAP@12 | P@12 | R@12 | NDCG@12 | CR@100 | CR@200 | Coverage@12 | Tail R@12 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| W9 | recent | 0.006828 | 0.005175 | 0.023267 | 0.013367 | 0.113977 | 0.176185 | 0.000334 | 0.000000 |
+| W9 | decayed | 0.006775 | 0.004849 | 0.020937 | 0.012896 | 0.101758 | 0.155658 | 0.000334 | 0.000000 |
+| W9 | repeat | 0.019048 | 0.007532 | 0.036324 | 0.027596 | 0.078423 | 0.105479 | 0.659244 | 0.017071 |
+| W9 | cosine | 0.008975 | 0.004899 | 0.022078 | 0.014982 | 0.064557 | 0.094300 | 0.901092 | 0.008156 |
+| W9 | cooccurrence | 0.010995 | 0.006066 | 0.026698 | 0.018381 | 0.085341 | 0.117212 | 0.295162 | 0.004450 |
+| W9 | hybrid | 0.018783 | 0.007800 | 0.039122 | 0.027922 | 0.107527 | 0.151052 | 0.841174 | 0.012881 |
+| W10 | recent | 0.006732 | 0.005746 | 0.025530 | 0.014007 | 0.115213 | 0.180324 | 0.000323 | 0.000000 |
+| W10 | decayed | 0.007275 | 0.005843 | 0.026474 | 0.014860 | 0.110821 | 0.172070 | 0.000323 | 0.000000 |
+| W10 | repeat | 0.022293 | 0.008230 | 0.041113 | 0.031462 | 0.090078 | 0.121611 | 0.652839 | 0.021221 |
+| W10 | cosine | 0.009891 | 0.005185 | 0.024030 | 0.016162 | 0.071487 | 0.106683 | 0.860200 | 0.009616 |
+| W10 | cooccurrence | 0.012583 | 0.006757 | 0.030699 | 0.020801 | 0.098647 | 0.134572 | 0.283848 | 0.006308 |
+| W10 | hybrid | 0.021970 | 0.008250 | 0.043113 | 0.031544 | 0.121972 | 0.161341 | 0.803232 | 0.016235 |
+| W11 | recent | 0.006604 | 0.004933 | 0.020905 | 0.012605 | 0.098929 | 0.167579 | 0.000311 | 0.000000 |
+| W11 | decayed | 0.006617 | 0.005072 | 0.022939 | 0.013277 | 0.102874 | 0.161703 | 0.000311 | 0.000000 |
+| W11 | repeat | 0.023959 | 0.008818 | 0.043618 | 0.033620 | 0.093747 | 0.126773 | 0.641142 | 0.023320 |
+| W11 | cosine | 0.009537 | 0.005335 | 0.024439 | 0.015932 | 0.073661 | 0.110575 | 0.831205 | 0.009933 |
+| W11 | cooccurrence | 0.012422 | 0.006938 | 0.031249 | 0.020753 | 0.102344 | 0.139740 | 0.271274 | 0.005763 |
+| W11 | hybrid | 0.023943 | 0.008753 | 0.045787 | 0.034013 | 0.120345 | 0.163100 | 0.773696 | 0.017770 |
+
+Equal-weight mean across the completed development folds:
+
+| Model | MAP@12 | P@12 | R@12 | NDCG@12 | CR@100 | CR@200 | Coverage@12 | Tail R@12 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| recent | 0.006722 | 0.005285 | 0.023234 | 0.013326 | 0.109373 | 0.174696 | 0.000323 | 0.000000 |
+| decayed | 0.006889 | 0.005254 | 0.023450 | 0.013677 | 0.105151 | 0.163143 | 0.000323 | 0.000000 |
+| repeat | 0.021767 | 0.008194 | 0.040352 | 0.030893 | 0.087416 | 0.117954 | 0.651075 | 0.020537 |
+| cosine | 0.009467 | 0.005140 | 0.023516 | 0.015692 | 0.069902 | 0.103853 | 0.864166 | 0.009235 |
+| cooccurrence | 0.012000 | 0.006587 | 0.029549 | 0.019978 | 0.095444 | 0.130508 | 0.283428 | 0.005507 |
+| hybrid | 0.021566 | 0.008268 | 0.042674 | 0.031160 | 0.116615 | 0.158498 | 0.806034 | 0.015628 |
+
+Best mean MAP@12: **repeat (0.021767)**. Best mean CR@100: **hybrid (0.116615)**. Best mean CR@200: **recent (0.174696)**.
+
+### Cold-start versus returning customers
+
+| Week | Model | Segment | Users | MAP@12 | Recall@12 | NDCG@12 | CR@100 | CR@200 | Tail users |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| W9 | recent | cold_start | 30646 | 0.006053 | 0.022820 | 0.012549 | 0.114164 | 0.178894 | 21336 |
+| W9 | recent | returning | 49607 | 0.007308 | 0.023543 | 0.013872 | 0.113861 | 0.174512 | 34876 |
+| W9 | decayed | cold_start | 30646 | 0.006728 | 0.022390 | 0.013367 | 0.104168 | 0.156755 | 21336 |
+| W9 | decayed | returning | 49607 | 0.006804 | 0.020039 | 0.012604 | 0.100270 | 0.154980 | 34876 |
+| W9 | repeat | cold_start | 30646 | 0.005999 | 0.015166 | 0.010987 | 0.059856 | 0.088179 | 21336 |
+| W9 | repeat | returning | 49607 | 0.027110 | 0.049396 | 0.037856 | 0.089893 | 0.116166 | 34876 |
+| W9 | cosine | cold_start | 30646 | 0.005999 | 0.015166 | 0.010987 | 0.059856 | 0.088179 | 21336 |
+| W9 | cosine | returning | 49607 | 0.010813 | 0.026348 | 0.017450 | 0.067461 | 0.098080 | 34876 |
+| W9 | cooccurrence | cold_start | 30646 | 0.005999 | 0.015166 | 0.010987 | 0.059856 | 0.088179 | 21336 |
+| W9 | cooccurrence | returning | 49607 | 0.014081 | 0.033822 | 0.022949 | 0.101085 | 0.135147 | 34876 |
+| W9 | hybrid | cold_start | 30646 | 0.006037 | 0.017435 | 0.011427 | 0.071706 | 0.112316 | 21336 |
+| W9 | hybrid | returning | 49607 | 0.026658 | 0.052520 | 0.038112 | 0.129657 | 0.174982 | 34876 |
+| W10 | recent | cold_start | 26944 | 0.006108 | 0.024657 | 0.013115 | 0.114590 | 0.181373 | 17400 |
+| W10 | recent | returning | 48878 | 0.007076 | 0.026011 | 0.014498 | 0.115556 | 0.179745 | 31965 |
+| W10 | decayed | cold_start | 26944 | 0.007502 | 0.025070 | 0.014769 | 0.111719 | 0.174231 | 17400 |
+| W10 | decayed | returning | 48878 | 0.007149 | 0.027248 | 0.014910 | 0.110326 | 0.170878 | 31965 |
+| W10 | repeat | cold_start | 26944 | 0.006185 | 0.014416 | 0.010914 | 0.067418 | 0.099816 | 17400 |
+| W10 | repeat | returning | 48878 | 0.031173 | 0.055830 | 0.042790 | 0.102570 | 0.133626 | 31965 |
+| W10 | cosine | cold_start | 26944 | 0.006185 | 0.014416 | 0.010914 | 0.067418 | 0.099816 | 17400 |
+| W10 | cosine | returning | 48878 | 0.011933 | 0.029330 | 0.019055 | 0.073729 | 0.110468 | 31965 |
+| W10 | cooccurrence | cold_start | 26944 | 0.006185 | 0.014416 | 0.010914 | 0.067418 | 0.099816 | 17400 |
+| W10 | cooccurrence | returning | 48878 | 0.016111 | 0.039676 | 0.026251 | 0.115862 | 0.153731 | 31965 |
+| W10 | hybrid | cold_start | 26944 | 0.006282 | 0.015590 | 0.011169 | 0.078548 | 0.114231 | 17400 |
+| W10 | hybrid | returning | 48878 | 0.030618 | 0.058285 | 0.042776 | 0.145910 | 0.187311 | 31965 |
+| W11 | recent | cold_start | 23512 | 0.006869 | 0.022306 | 0.013300 | 0.100275 | 0.172585 | 15226 |
+| W11 | recent | returning | 48507 | 0.006476 | 0.020226 | 0.012268 | 0.098277 | 0.165153 | 32206 |
+| W11 | decayed | cold_start | 23512 | 0.006996 | 0.023271 | 0.013870 | 0.103999 | 0.165856 | 15226 |
+| W11 | decayed | returning | 48507 | 0.006433 | 0.022778 | 0.012989 | 0.102329 | 0.159689 | 32206 |
+| W11 | repeat | cold_start | 23512 | 0.004968 | 0.014465 | 0.009782 | 0.067445 | 0.103839 | 15226 |
+| W11 | repeat | returning | 48507 | 0.033164 | 0.057749 | 0.045174 | 0.106495 | 0.137889 | 32206 |
+| W11 | cosine | cold_start | 23512 | 0.004968 | 0.014465 | 0.009782 | 0.067445 | 0.103839 | 15226 |
+| W11 | cosine | returning | 48507 | 0.011751 | 0.029274 | 0.018913 | 0.076674 | 0.113841 | 32206 |
+| W11 | cooccurrence | cold_start | 23512 | 0.004968 | 0.014465 | 0.009782 | 0.067445 | 0.103839 | 15226 |
+| W11 | cooccurrence | returning | 48507 | 0.016036 | 0.039385 | 0.026070 | 0.119260 | 0.157142 | 32206 |
+| W11 | hybrid | cold_start | 23512 | 0.006192 | 0.018621 | 0.011964 | 0.074267 | 0.114399 | 15226 |
+| W11 | hybrid | returning | 48507 | 0.032548 | 0.058955 | 0.044701 | 0.142679 | 0.186706 | 32206 |
+
+### Eligibility and retrieval ceilings
+
+| Week | Model | Eligibility R@12 ceiling | Candidate R@12 ceiling, C=100 | Candidate R@12 ceiling, C=200 | Tail users |
+| --- | --- | ---: | ---: | ---: | ---: |
+| W9 | recent | 0.967851 | 0.113977 | 0.176185 | 56212 |
+| W9 | decayed | 0.967851 | 0.101758 | 0.155658 | 56212 |
+| W9 | repeat | 0.967851 | 0.078423 | 0.105477 | 56212 |
+| W9 | cosine | 0.967851 | 0.064555 | 0.094297 | 56212 |
+| W9 | cooccurrence | 0.967851 | 0.085338 | 0.117206 | 56212 |
+| W9 | hybrid | 0.967851 | 0.107527 | 0.151049 | 56212 |
+| W10 | recent | 0.948052 | 0.115213 | 0.180323 | 49365 |
+| W10 | decayed | 0.948052 | 0.110821 | 0.172070 | 49365 |
+| W10 | repeat | 0.948052 | 0.090076 | 0.121608 | 49365 |
+| W10 | cosine | 0.948052 | 0.071486 | 0.106682 | 49365 |
+| W10 | cooccurrence | 0.948052 | 0.098647 | 0.134565 | 49365 |
+| W10 | hybrid | 0.948052 | 0.121971 | 0.161336 | 49365 |
+| W11 | recent | 0.950457 | 0.098929 | 0.167579 | 47432 |
+| W11 | decayed | 0.950457 | 0.102874 | 0.161703 | 47432 |
+| W11 | repeat | 0.950457 | 0.093747 | 0.126773 | 47432 |
+| W11 | cosine | 0.950457 | 0.073661 | 0.110575 | 47432 |
+| W11 | cooccurrence | 0.950457 | 0.102344 | 0.139738 | 47432 |
+| W11 | hybrid | 0.950457 | 0.120345 | 0.163099 | 47432 |
+
+### Paired hybrid-minus-source confidence intervals
+
+Within-fold paired customer bootstrap: 2000 resamples, seed 42, 95% percentile intervals. Delta is hybrid minus baseline; relative delta is a fraction (0.10 means 10%) dividing by the baseline mean, undefined at zero. No repeated-user pooling across folds.
+
+| Week | Baseline | Metric | Absolute delta | 95% lower | 95% upper | Relative delta |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| W9 | recent | ap@12 | 0.011955 | 0.011227 | 0.012717 | 1.750767 |
+| W9 | recent | candidate_recall@100 | -0.006449 | -0.008369 | -0.004608 | -0.056584 |
+| W9 | recent | candidate_recall@200 | -0.025133 | -0.027244 | -0.023101 | -0.142653 |
+| W9 | decayed | ap@12 | 0.012008 | 0.011282 | 0.012755 | 1.772407 |
+| W9 | decayed | candidate_recall@100 | 0.005769 | 0.004026 | 0.007448 | 0.056694 |
+| W9 | decayed | candidate_recall@200 | -0.004606 | -0.006456 | -0.002855 | -0.029588 |
+| W9 | repeat | ap@12 | -0.000265 | -0.000560 | 0.000017 | -0.013913 |
+| W9 | repeat | candidate_recall@100 | 0.029104 | 0.027913 | 0.030308 | 0.371120 |
+| W9 | repeat | candidate_recall@200 | 0.045573 | 0.044131 | 0.046918 | 0.432063 |
+| W9 | cosine | ap@12 | 0.009809 | 0.009131 | 0.010498 | 1.092895 |
+| W9 | cosine | candidate_recall@100 | 0.042971 | 0.041782 | 0.044240 | 0.665629 |
+| W9 | cosine | candidate_recall@200 | 0.056752 | 0.055321 | 0.058148 | 0.601831 |
+| W9 | cooccurrence | ap@12 | 0.007789 | 0.007076 | 0.008485 | 0.708387 |
+| W9 | cooccurrence | candidate_recall@100 | 0.022187 | 0.021002 | 0.023371 | 0.259976 |
+| W9 | cooccurrence | candidate_recall@200 | 0.033840 | 0.032442 | 0.035119 | 0.288713 |
+| W10 | recent | ap@12 | 0.015238 | 0.014433 | 0.016059 | 2.263430 |
+| W10 | recent | candidate_recall@100 | 0.006759 | 0.004806 | 0.008677 | 0.058670 |
+| W10 | recent | candidate_recall@200 | -0.018982 | -0.021183 | -0.016864 | -0.105268 |
+| W10 | decayed | ap@12 | 0.014695 | 0.013932 | 0.015505 | 2.020102 |
+| W10 | decayed | candidate_recall@100 | 0.011151 | 0.009374 | 0.013002 | 0.100621 |
+| W10 | decayed | candidate_recall@200 | -0.010728 | -0.012720 | -0.008651 | -0.062348 |
+| W10 | repeat | ap@12 | -0.000324 | -0.000594 | -0.000058 | -0.014514 |
+| W10 | repeat | candidate_recall@100 | 0.031894 | 0.030629 | 0.033264 | 0.354068 |
+| W10 | repeat | candidate_recall@200 | 0.039730 | 0.038231 | 0.041164 | 0.326696 |
+| W10 | cosine | ap@12 | 0.012079 | 0.011327 | 0.012832 | 1.221254 |
+| W10 | cosine | candidate_recall@100 | 0.050485 | 0.049127 | 0.051799 | 0.706220 |
+| W10 | cosine | candidate_recall@200 | 0.054658 | 0.053142 | 0.056062 | 0.512344 |
+| W10 | cooccurrence | ap@12 | 0.009386 | 0.008600 | 0.010186 | 0.745932 |
+| W10 | cooccurrence | candidate_recall@100 | 0.023325 | 0.022018 | 0.024578 | 0.236445 |
+| W10 | cooccurrence | candidate_recall@200 | 0.026769 | 0.025510 | 0.028120 | 0.198923 |
+| W11 | recent | ap@12 | 0.017339 | 0.016422 | 0.018223 | 2.625531 |
+| W11 | recent | candidate_recall@100 | 0.021416 | 0.019392 | 0.023401 | 0.216474 |
+| W11 | recent | candidate_recall@200 | -0.004479 | -0.006715 | -0.002320 | -0.026730 |
+| W11 | decayed | ap@12 | 0.017326 | 0.016444 | 0.018209 | 2.618447 |
+| W11 | decayed | candidate_recall@100 | 0.017471 | 0.015512 | 0.019286 | 0.169825 |
+| W11 | decayed | candidate_recall@200 | 0.001397 | -0.000698 | 0.003503 | 0.008640 |
+| W11 | repeat | ap@12 | -0.000015 | -0.000316 | 0.000296 | -0.000645 |
+| W11 | repeat | candidate_recall@100 | 0.026598 | 0.025349 | 0.027881 | 0.283727 |
+| W11 | repeat | candidate_recall@200 | 0.036327 | 0.034903 | 0.037761 | 0.286553 |
+| W11 | cosine | ap@12 | 0.014407 | 0.013564 | 0.015258 | 1.510631 |
+| W11 | cosine | candidate_recall@100 | 0.046684 | 0.045324 | 0.048020 | 0.633762 |
+| W11 | cosine | candidate_recall@200 | 0.052524 | 0.051012 | 0.053993 | 0.475010 |
+| W11 | cooccurrence | ap@12 | 0.011521 | 0.010646 | 0.012424 | 0.927421 |
+| W11 | cooccurrence | candidate_recall@100 | 0.018001 | 0.016721 | 0.019289 | 0.175883 |
+| W11 | cooccurrence | candidate_recall@200 | 0.023360 | 0.022017 | 0.024679 | 0.167167 |
+
+### Label-shuffle diagnostics
+
+Predictions fixed; label sets permuted among the same customer IDs using seed 42. No minimum decline is imposed. Constant global-popularity predictions should preserve macro scores under label permutation. Personalised methods may lose their user-specific signal.
+
+| Week | Model | Original MAP@12 | Shuffled MAP@12 | Change |
+| --- | --- | ---: | ---: | ---: |
+| W9 | recent | 0.006828 | 0.006828 | 0.000000 |
+| W9 | decayed | 0.006775 | 0.006775 | 0.000000 |
+| W9 | repeat | 0.019048 | 0.003085 | -0.015964 |
+| W9 | cosine | 0.008975 | 0.002151 | -0.006823 |
+| W9 | cooccurrence | 0.010995 | 0.003453 | -0.007542 |
+| W9 | hybrid | 0.018783 | 0.003453 | -0.015331 |
+| W10 | recent | 0.006732 | 0.006732 | 0.000000 |
+| W10 | decayed | 0.007275 | 0.007275 | 0.000000 |
+| W10 | repeat | 0.022293 | 0.003069 | -0.019224 |
+| W10 | cosine | 0.009891 | 0.002389 | -0.007502 |
+| W10 | cooccurrence | 0.012583 | 0.003654 | -0.008929 |
+| W10 | hybrid | 0.021970 | 0.003181 | -0.018789 |
+| W11 | recent | 0.006604 | 0.006604 | 0.000000 |
+| W11 | decayed | 0.006617 | 0.006617 | 0.000000 |
+| W11 | repeat | 0.023959 | 0.002279 | -0.021680 |
+| W11 | cosine | 0.009537 | 0.001803 | -0.007733 |
+| W11 | cooccurrence | 0.012422 | 0.003268 | -0.009155 |
+| W11 | hybrid | 0.023943 | 0.002893 | -0.021050 |
+
+### Runtime and sparse storage
+
+| Week | Suite fit s | Whole fold s, incl bootstrap | Process peak RSS GiB | Cosine graph MiB | Cooccurrence graph MiB | Largest sparse product block nnz |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| W9 | 20.62 | 280.79 | 1.501 | 10.36 | 7.77 | 82330 |
+| W10 | 22.27 | 262.66 | 1.534 | 10.33 | 7.70 | 63017 |
+| W11 | 23.37 | 260.34 | 2.269 | 10.41 | 7.68 | 61632 |
+
+Recommendation generation and evaluation timings by model (means over completed folds):
+
+| Model | Recommend s | Evaluate/shuffle s |
+| --- | ---: | ---: |
+| recent | 20.63 | 10.92 |
+| decayed | 21.51 | 10.61 |
+| repeat | 22.53 | 10.98 |
+| cosine | 27.14 | 11.59 |
+| cooccurrence | 25.62 | 11.20 |
+| hybrid | 47.31 | 11.45 |
+
+### Source complementarity
+
+These are oracle recalls of unions of each source’s top-200 candidates. A two-source union can have up to 400 items and the five-source union up to 1,000; these are diagnostics, **not** Recall@200 at an equal candidate budget.
+
+| Candidate union | Mean oracle recall |
+| --- | ---: |
+| recent+decayed | 0.191640 |
+| recent+repeat | 0.221295 |
+| recent+cosine | 0.222498 |
+| recent+cooccurrence | 0.230052 |
+| decayed+repeat | 0.204127 |
+| decayed+cosine | 0.206591 |
+| decayed+cooccurrence | 0.212943 |
+| repeat+cosine | 0.144326 |
+| repeat+cooccurrence | 0.151778 |
+| cosine+cooccurrence | 0.141452 |
+| all_five_sources_union | 0.261990 |
+
+The strongest measured pair union is **recent+cooccurrence (0.230052)**, versus strongest single-source CR@200 **0.174696**. This shows relevant candidate complementarity, without proving the fixed-budget hybrid ranks or allocates it optimally.
+
+## Interpretation and limitations
+
+Across the subset search, best MAP@12 is **repeat, bundle A: 0.021296**. Best Candidate Recall@200 is **recent, bundle A: 0.166921**.
+
+The hybrid is not assumed to win. Its MAP, candidate recall and paired intervals above show exactly where it improves or loses. Quota ordering trades precision at early ranks against candidate breadth; raw cosine/cooccurrence scores are not a learned ranker. Repeat purchase is useful for top-12 despite limited aggregate repeat prevalence, while global popularity can retrieve broader demand.
+
+Cold-start results rely on popularity sources and historical fallback; no metadata-based cold-start model exists. Sparsity, time-varying demand and ineligible/new label articles remain difficult. Labels retain ineligible articles, so scores are not artificially improved by filtering truth. Tail excludes users with no relevant historical-tail articles; segment sizes are explicit.
+
+Runtime is machine/run-specific. Process RSS is the process high-water mark, not an incremental per-model allocation; graph MiB includes CSR payload only, not all Python state. Full W9 gates later full folds on 1,800 seconds / 8 GiB. Small blocks bound the possible product dimensions but are not a hard OS allocator limit. LRU source-list caches are bounded to 128 users per fitted cutoff/config suite; no cross-fold disk reuse.
+
+R4 should compare against both best MAP and best Candidate Recall@100/200 on the same population/catalogue, not only against this hybrid. The subset and full catalogue tasks differ; report them separately. Future neural models may need approximate search later, but R4 is not implemented here.
+
+### Reproduction
+
+```bash
+source .venv/bin/activate
+python -m pytest -q
+python scripts/run_baselines.py --config configs/baselines.toml --mode subset
+python scripts/run_baselines.py --config configs/baselines.toml --mode full --profile A
+python scripts/summarize_baselines.py --subset-run outputs/r3/20261210-014303-665715/results.json --full-run outputs/r3/20261210-014610-412180/results.json
+```
+
+Each experiment writes a new ignored timestamped directory. Replace the two report paths with the newly printed paths when reproducing. Per-user score Parquet, graph stats, exact config, code/history hashes and per-fold CIs stay in ignored outputs; compact aggregate results and logs are committed. No W12 outcomes or final.yaml are used.
