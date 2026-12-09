@@ -1,0 +1,42 @@
+prepared_dir = "data/processed/r1"
+output_dir = "outputs/r3"
+label_weeks = [9, 10, 11]
+ranking_k = 12
+candidate_ks = [100, 200]
+head_fraction = 0.10
+bootstrap_iterations = 2000
+bootstrap_seed = 42
+confidence = 0.95
+shuffle_seed = 42
+full_pilot_max_seconds = 1800
+full_pilot_max_rss_gib = 8.0
+
+[profiles.A]
+recent_days = 7
+decay_half_life = 7.0
+repeat_strategy = "recency"
+cosine_days = 56
+cooccurrence_days = 28
+cooccurrence_half_life = 7.0
+neighbours = 30
+block_size = 32
+max_block_nnz = 3000000
+priority = ["repeat", "cosine", "cooccurrence", "decayed", "recent"]
+quotas_12 = [2, 4, 2, 3, 1]
+quotas_100 = [10, 40, 25, 20, 5]
+quotas_200 = [20, 80, 50, 40, 10]
+
+[profiles.B]
+recent_days = 14
+decay_half_life = 14.0
+repeat_strategy = "frequency"
+cosine_days = 77
+cooccurrence_days = 42
+cooccurrence_half_life = 14.0
+neighbours = 60
+block_size = 32
+max_block_nnz = 3000000
+priority = ["cosine", "cooccurrence", "repeat", "decayed", "recent"]
+quotas_12 = [5, 3, 1, 2, 1]
+quotas_100 = [45, 30, 5, 15, 5]
+quotas_200 = [90, 60, 10, 30, 10]

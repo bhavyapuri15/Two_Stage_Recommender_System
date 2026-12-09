@@ -66,3 +66,39 @@ def test_cutoff_shift_allows_exactly_previous_label_week(source_factory):
     assert ten.customer_statistics.set_index('customer_id').loc[user(1), 'days_since_last_purchase'] == 7
     # User 1's last W8 record is 7 days before W9 cutoff, before shifting.
     assert nine.customer_statistics.iloc[0]['days_since_last_purchase'] == 7
+
+
+def test_r3_future_injection_extends_to_all_artifacts_and_predictions(source_factory):
+    from pathlib import Path
+    import tomllib
+    from recsys.baselines import BaselineSuite, MODELS
+    config = tomllib.loads(Path('configs/baselines.toml').read_text())['profiles']['A']
+    base = [(1,1,1,.1),(7,1,2,.2),(8,2,1,.3),(8,2,3,.1),(9,2,2,.1)]
+    modified = base + [(9,999,999,1e90), (10,1,999,1e90)] * 50
+    a = BaselineSuite(build_dataset(9, source=source_factory(base), subset=False), config)
+    b = BaselineSuite(build_dataset(9, source=source_factory(modified), subset=False), config)
+    assert a.global_lists == b.global_lists and a.repeat_lists == b.repeat_lists
+    for source in ('cosine', 'cooccurrence'):
+        np.testing.assert_array_equal(a.graphs[source].toarray(), b.graphs[source].toarray())
+        assert a.seed_lists[source].keys() == b.seed_lists[source].keys()
+        for customer in a.seed_lists[source]:
+            for x, y in zip(a.seed_lists[source][customer], b.seed_lists[source][customer]):
+                np.testing.assert_array_equal(x, y)
+    for model in MODELS:
+        assert a.recommend(model, [user(1), user(2), user(999)], 200) == b.recommend(model, [user(1), user(2), user(999)], 200)
+
+
+def test_r3_cutoff_shift_changes_only_permitted_history(source_factory):
+    from pathlib import Path
+    import tomllib
+    from recsys.baselines import BaselineSuite, MODELS
+    config = tomllib.loads(Path('configs/baselines.toml').read_text())['profiles']['A']
+    rows = [(8,1,1,.1),(8,2,1,.1),(9,1,2,.1),(9,2,2,.1),(10,999,999,1e40)]
+    old = BaselineSuite(build_dataset(9, source=source_factory(rows), subset=False), config)
+    new = BaselineSuite(build_dataset(10, source=source_factory(rows), subset=False), config)
+    permitted = BaselineSuite(build_dataset(10, source=source_factory(rows[:-1]), subset=False), config)
+    assert old.articles == (item(1),) and new.articles == (item(1), item(2))
+    assert new.graphs['cosine'][0,1] == pytest.approx(1)
+    assert new.global_lists == permitted.global_lists
+    for model in MODELS:
+        assert new.recommend(model, [user(1), user(999)], 12) == permitted.recommend(model, [user(1), user(999)], 12)
