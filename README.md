@@ -5,9 +5,10 @@ week using the Kaggle H&M Personalized Fashion Recommendations dataset.
 This internship portfolio project prioritises mathematical correctness,
 reproducibility, evaluation integrity and explainable engineering.
 
-**Current milestone: R3.** Six classical baselines, development-fold comparisons,
-paired bootstrap intervals and recommendation-level leakage tests are implemented.
-W12 remains sealed. Neural retrieval and learned ranking (R4–R8) are not implemented.
+**Current milestone: R4.** Classical baselines and a trainable PyTorch two-tower
+retriever are implemented with development comparisons, exact matrix/FAISS search
+and leakage tests. W12 remains sealed. LogQ, learned ranking and serving (R5–R8)
+remain planned.
 See [measured results](docs/R1-results.md), [the implementation guide](docs/R1-guide.md),
 [the design](docs/design/R1.md) and [the run log](docs/log.md).
 
@@ -56,8 +57,8 @@ python -m pip freeze --all --exclude-editable > requirements.lock.txt
 | Matplotlib | Labelled static EDA figures |
 | nbformat / nbclient / ipykernel | Reproducible notebook creation and execution |
 
-PyTorch, FAISS, LightGBM and FastAPI will be added when their milestones require
-them. The educational notebook adds schema checks, missingness/duplicate diagnostics,
+PyTorch 2.9.1 and FAISS CPU 1.13.2 support R4. LightGBM and FastAPI remain
+deferred to their milestones. The educational notebook adds schema checks, missingness/duplicate diagnostics,
 outlier inspection, category charts, an article-level correlation heatmap and
 lossless type comparisons, with explanations before each code cell. No diagnostic
 flag removes or imputes observations.
@@ -246,6 +247,75 @@ Bootstrap intervals are within-fold; development search results are not an unbia
 final-test estimate. The full W9 pilot gates later full folds by runtime and RSS.
 The results report identifies the strongest methods without assuming the hybrid wins.
 
+## R4 neural retrieval
+
+Read [the R4 design](docs/design/R4.md) and the R4 section of
+[measured results](docs/results.md). Two independent ID towers use a 64-dimensional
+lookup, Linear/ReLU/Linear and L2-normalized output. The reference uses no static
+metadata or behavioural aggregates: historical availability is unverified, and
+cutoff aggregates would include targets when misused as event-time features.
+Optional categorical/numerical tower interfaces and training-only preprocessing
+are tested but not enabled in the reference CLI or retriever.
+
+```bash
+source .venv/bin/activate
+python -m pytest -q
+python scripts/train_two_tower.py --config configs/two_tower.toml
+# One bounded schedule extension, documented after the five-epoch diagnostic:
+python scripts/train_two_tower.py --config configs/two_tower_extended.toml
+python scripts/summarize_two_tower.py --run outputs/r4/EXTENDED_RUN/results.json \
+  --reference-run outputs/r4/REFERENCE_RUN/results.json
+```
+
+Replace run paths with the paths printed by training. Each fold starts from a new
+model; checkpoint selection uses development Candidate Recall@200. The runner
+first verifies synthetic eight-pair learnability, then recomputes R3 recent,
+repeat and hybrid on the same subset. The combined pool has a fixed total budget
+at each K=12/100/200. Neither decreasing loss nor toy overfitting establishes a
+real-data improvement. See actual results before selecting a retriever.
+
+`PurchaseDataset` supplies only pre-cutoff ID pairs, preserving record multiplicity.
+In-batch cross-entropy masks off-diagonal copies of the target item; other known
+positives may still be false negatives. All-same-item batches skip the optimizer.
+No logQ correction exists. Unknown customers use R3 historical popularity and
+unknown article index 0 is excluded. Exact retrieval scores bounded query chunks;
+checkpoints and vector files validate fold/history/maps and model identity.
+
+Local CPU defaults to matrix multiplication. On this Mac the pinned Torch and
+FAISS wheels load conflicting OpenMP runtimes; the FAISS backend therefore runs
+IndexFlatIP in a subprocess that does not import Torch. This is tested against
+matrix search and adds startup/I/O overhead. Linux uses direct IndexFlatIP.
+Do not suppress the conflict with `KMP_DUPLICATE_LIB_OK`.
+
+For remote GPU training, open [the GPU notebook](notebooks/two_tower_gpu.ipynb).
+Run `python scripts/export_r4_development.py` locally and upload the resulting
+ignored `outputs/r4-development.zip` privately. It contains only subset W1–W11
+and minimal calendar/loader metadata, never the heldout tree. In a Python 3.12
+CUDA runtime, set notebook repository/data paths, install and verify dependencies,
+then run all training cells. The macOS lock is not a CUDA lock; the notebook saves
+the actual resolved remote environment. No GPU run is claimed by the template.
+
+Download run artifacts privately to ignored `outputs/r4-gpu/` for CPU inference:
+
+```python
+from pathlib import Path
+from recsys.folds import build_dataset
+from recsys.two_tower import load_checkpoint
+from recsys.retrieval import NeuralRetriever, load_vectors
+
+inputs = build_dataset(9, subset=True)
+folder = Path("outputs/r4/RUN/W9")
+model, record = load_checkpoint(folder / "best.pt", inputs)  # CPU state
+checked = load_vectors(folder / "article-vectors.npz", inputs, model)
+retriever = NeuralRetriever(model, inputs, backend="matrix")
+ranked = retriever.recommend(customer_ids, 200)
+```
+
+Checkpoints contain optimizer state for inspection; exact interrupted-training
+resume and RNG restoration are not implemented. Keep data, model weights,
+original-ID maps and remote environment bundles out of Git. Run the R4 summarizer
+after any R3 summarizer, which rebuilds its historical report.
+
 ## Repository layout
 
 | Path | Role |
@@ -263,6 +333,10 @@ The results report identifies the strongest methods without assuming the hybrid 
 | `src/recsys/baselines.py` / `configs/baselines.toml` | Six fitted classical sources and small development parameter search |
 | `scripts/run_baselines.py` / `scripts/summarize_baselines.py` | Logged experiments, paired comparisons, figures and measured result tables |
 | `tests/test_baselines.py` / `tests/test_leakage.py` | Hand-computed sparse/score examples and recommendation invariance canaries |
+| `src/recsys/two_tower.py` / `training.py` / `retrieval.py` | R4 ID towers, masked objective, optimization and exact search |
+| `scripts/train_two_tower.py` / `summarize_two_tower.py` | Independent development training, measured comparisons and curves |
+| `notebooks/two_tower_gpu.ipynb` / `scripts/export_r4_development.py` | Remote template and private subset-only transfer |
+| `tests/test_two_tower.py` / `test_retrieval.py` / `test_training.py` / `test_r4_delivery.py` | Learnability, vector equivalence, artifacts and leakage checks |
 | `scripts/check_setup.py` / `tests/test_setup.py` | R0 environment/header checks retained |
 | `data/raw/` | Original CSVs, ignored |
 | `data/processed/r1/` | Metadata, development, subset and isolated heldout Parquet, ignored |
