@@ -41,7 +41,7 @@ def test_faiss_vs_matrix_and_tie_boundary():
         assert [a for a,s in out[0]]==list(tiedids[:3])
 
 
-def test_eligibility_original_ids_cold_start_and_model_change(source_factory):
+def test_eligibility_original_ids_cold_start_and_model_change(source_factory,tmp_path):
     inputs=build_dataset(9,source=source_factory([(8,1,1,.1),(8,1,2,.1),(8,2,2,.1),(9,99,99,.1)]),subset=False)
     seed_everything(42,1)
     model=TwoTower(3,3,8,8,4)
@@ -53,6 +53,8 @@ def test_eligibility_original_ids_cold_start_and_model_change(source_factory):
     with torch.no_grad():model.item_tower.id_embedding.weight.add_(.1)
     with pytest.raises(ValueError,match='changed'):
         retriever.recommend([user(1)],2)
+    with pytest.raises(ValueError,match='changed'):
+        retriever.save_vectors(tmp_path/'stale.npz')
 
 
 def test_combination_has_exact_budget_and_order():
@@ -69,3 +71,15 @@ def test_empty_catalogue_and_bad_inputs():
     assert empty.search(np.array([[1,0,0]],dtype=np.float32),12)==[[]]
     with pytest.raises(ValueError):ExactIndex(('01','01'),np.eye(2))
     with pytest.raises(ValueError):ExactIndex(('01',),np.array([[0.,0.]]))
+
+
+def test_exact_matrix_fallback_when_faiss_unavailable(monkeypatch):
+    import recsys.retrieval as module
+    real_find=module.importlib.util.find_spec
+    monkeypatch.setattr(module.importlib.util,'find_spec',lambda name:None if name=='faiss' else real_find(name))
+    vectors=np.eye(2,dtype=np.float32)
+    index=ExactIndex((item(1),item(2)),vectors,backend='auto')
+    assert index.backend=='matrix'
+    assert index.search(vectors[:1],1)[0][0][0]==item(1)
+    with pytest.raises(RuntimeError,match='unavailable'):
+        ExactIndex((item(1),item(2)),vectors,backend='faiss')

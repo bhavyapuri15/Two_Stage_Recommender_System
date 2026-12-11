@@ -511,3 +511,177 @@ python scripts/summarize_baselines.py --subset-run outputs/r3/20261210-014303-66
 ```
 
 Each experiment writes a new ignored timestamped directory. Replace the two report paths with the newly printed paths when reproducing. Per-user score Parquet, graph stats, exact config, code/history hashes and per-fold CIs stay in ignored outputs; compact aggregate results and logs are committed. No W12 outcomes or final.yaml are used.
+
+<!-- R4 measured results -->
+
+# R4 — neural retrieval development results
+
+Source: `outputs/r4/20261211-152118-582953/results.json`. Exact configuration and source hashes are in that ignored report; dependencies: `{'torch': '2.9.1', 'faiss-cpu': '1.13.2', 'numpy': '2.5.5', 'pandas': '3.1.2'}`. These are actual cpu subset experiments, not full-population results. W12 outcomes remain sealed.
+
+## Architecture and selection
+
+ID embedding 64 → Linear 64 → ReLU → Linear 64 → L2 normalization, independently for each tower. No static or behavioural features are enabled. Historical ID maps reserve 0; transaction rows (including duplicates) are shuffled once per epoch without replacement. No dense user-item matrix, dropout, scheduler or logQ correction.
+
+AdamW lr=0.001, weight decay=0.0001, batch=256, temperature=0.1, seed=42, CPU threads=4, maximum epochs=10. Select the earliest epoch with maximum development Candidate Recall@200 separately in each fold. Each fold starts from fresh weights. This selection uses W9–W11 labels and the metrics are exploratory, not unbiased final-test estimates.
+
+| Week | History rows | Historical users | Eligible articles | Label users / cold | Parameters | Selected epoch | Train seconds (all epochs) | Final neural index + retrieval seconds | Peak process GiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| W9 | 233,690 | 38,531 | 21,168 | 7,982 / 3,028 | 3,837,504 | 10 | 85.33 | 2.54 | 1.115 |
+| W10 | 261,814 | 41,559 | 22,293 | 7,600 / 2,670 | 4,103,296 | 10 | 112.68 | 2.72 | 1.126 |
+| W11 | 288,496 | 44,229 | 23,409 | 7,144 / 2,351 | 4,345,600 | 10 | 154.21 | 2.61 | 1.126 |
+
+Overfit diagnostic: 8 distinct pairs, 160 steps; loss 2.798217 → 0.023000, positive top-1 accuracy 100.0%; finite gradients, first ID-gradient L1=2.984078, parameter updates verified. This establishes toy learnability, not generalization.
+
+Tensor shapes: IDs `(B,)` int64; lookup `(B,64)`, output `(B,64)`; scores/mask `(B,B)`; targets `(B,)`; article vectors `(I,64)` float32; query scores `(64,I)`. Parameter count is `(U+I+2)*id_dim + 2*((id_dim+1)*hidden_dim+(hidden_dim+1)*embedding_dim)`. Stored vectors require `I*D*4` bytes and bounded query scores `query_batch_size*I*4`; these exclude optimizer/Python memory. RSS above is the process high-water mark, not an incremental per-fold allocation.
+
+## Equal-population comparison
+
+Values below are unweighted W9–W11 fold means. Recent is the strongest individual R3 CR200 baseline; repeat is strongest on MAP. Same-run R3 profile A is recomputed on exactly the same subset/catalogue. The combined pool admits half classical-hybrid then half new neural items, deduplicates and fills to a **fixed total K**, independently for K=12/100/200. No unlike scores are added.
+
+| Model | map@12 | recall@12 | ndcg@12 | candidate_recall@100 | candidate_recall@200 | long_tail_recall@12 | long_tail_recall@200 | coverage@12 | coverage@100 | coverage@200 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| recent | 0.006556 | 0.021074 | 0.012677 | 0.103665 | 0.166921 | 0.000000 | 0.029238 | 0.000539 | 0.004494 | 0.008988 |
+| repeat | 0.021296 | 0.039521 | 0.030209 | 0.087438 | 0.116705 | 0.024514 | 0.025576 | 0.487024 | 0.560119 | 0.560923 |
+| hybrid | 0.020377 | 0.039105 | 0.029090 | 0.103301 | 0.143680 | 0.019959 | 0.040308 | 0.584618 | 0.929327 | 0.939889 |
+| neural | 0.003302 | 0.008082 | 0.005527 | 0.031874 | 0.047596 | 0.003353 | 0.014096 | 0.876535 | 1.000000 | 1.000000 |
+| combined | 0.019127 | 0.029946 | 0.025368 | 0.072504 | 0.104379 | 0.018982 | 0.040186 | 0.861492 | 0.999943 | 1.000000 |
+
+Tail excludes the historical top 10% of eligible articles by transaction count, with ID ties; users with no relevant tail article are excluded from tail means. New/ineligible truth stays in ordinary metric denominators. Coverage is distinct returned eligible articles/catalogue.
+
+### Per-fold scores and segments
+
+| Week | Model | MAP12 | CR100 | CR200 | Tail R12 | Tail R200 | Tail users | Cold users | Cold AP12 | Cold CR200 | Returning users | Returning AP12 | Returning CR200 | Shuffled-label MAP12 | Recommend seconds |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| W9 | recent | 0.006904 | 0.110503 | 0.172388 | 0.000000 | 0.039557 | 6045 | 3028 | 0.006874 | 0.172059 | 4954 | 0.006922 | 0.172588 | 0.006904 | 2.307 |
+| W9 | repeat | 0.019111 | 0.076200 | 0.103190 | 0.019446 | 0.020619 | 6045 | 3028 | 0.005359 | 0.084930 | 4954 | 0.027517 | 0.114351 | 0.002921 | 2.222 |
+| W9 | hybrid | 0.018281 | 0.098328 | 0.135414 | 0.015885 | 0.034391 | 6045 | 3028 | 0.005864 | 0.110725 | 4954 | 0.025870 | 0.150504 | 0.002837 | 4.719 |
+| W9 | neural | 0.002746 | 0.028982 | 0.043439 | 0.001845 | 0.011581 | 6045 | 3028 | 0.005359 | 0.084930 | 4954 | 0.001149 | 0.018078 | 0.001884 | 2.539 |
+| W9 | combined | 0.017113 | 0.068952 | 0.098627 | 0.015144 | 0.034343 | 6045 | 3028 | 0.005864 | 0.110725 | 4954 | 0.023988 | 0.091233 | 0.002086 | 8.871 |
+| W10 | recent | 0.006824 | 0.106742 | 0.171044 | 0.000000 | 0.019417 | 5660 | 2670 | 0.005773 | 0.168295 | 4930 | 0.007394 | 0.172533 | 0.006824 | 2.305 |
+| W10 | repeat | 0.022101 | 0.090909 | 0.120664 | 0.025772 | 0.026538 | 5660 | 2670 | 0.005583 | 0.102112 | 4930 | 0.031046 | 0.130711 | 0.002994 | 2.934 |
+| W10 | hybrid | 0.020945 | 0.104623 | 0.146299 | 0.021771 | 0.041277 | 5660 | 2670 | 0.006111 | 0.114170 | 4930 | 0.028979 | 0.163700 | 0.003441 | 4.961 |
+| W10 | neural | 0.003682 | 0.033758 | 0.051583 | 0.004273 | 0.016897 | 5660 | 2670 | 0.005583 | 0.102112 | 4930 | 0.002653 | 0.024217 | 0.001851 | 2.721 |
+| W10 | combined | 0.019639 | 0.073964 | 0.106437 | 0.020666 | 0.041341 | 5660 | 2670 | 0.006111 | 0.114170 | 4930 | 0.026966 | 0.102249 | 0.002839 | 9.402 |
+| W11 | recent | 0.005940 | 0.093749 | 0.157332 | 0.000000 | 0.028742 | 5133 | 2351 | 0.006047 | 0.161018 | 4793 | 0.005888 | 0.155523 | 0.005940 | 2.149 |
+| W11 | repeat | 0.022677 | 0.095206 | 0.126262 | 0.028324 | 0.029571 | 5133 | 2351 | 0.004043 | 0.106187 | 4793 | 0.031817 | 0.136109 | 0.002312 | 2.007 |
+| W11 | hybrid | 0.021904 | 0.106952 | 0.149326 | 0.022221 | 0.045255 | 5133 | 2351 | 0.006175 | 0.115387 | 4793 | 0.029619 | 0.165973 | 0.003791 | 4.390 |
+| W11 | neural | 0.003478 | 0.032881 | 0.047766 | 0.003942 | 0.013810 | 5133 | 2351 | 0.004043 | 0.106187 | 4793 | 0.003200 | 0.019110 | 0.001052 | 2.615 |
+| W11 | combined | 0.020630 | 0.074595 | 0.108072 | 0.021136 | 0.044874 | 5133 | 2351 | 0.006175 | 0.115387 | 4793 | 0.027720 | 0.104484 | 0.003050 | 8.075 |
+
+Recommendation times exclude classical fitting. Neural includes selected CPU index construction and shared top200 retrieval; classical methods evaluate separate 12/100/200 requests, and combined includes both. These timings are not identical computational workloads. Label shuffle permutes truth among the same customers with predictions fixed. It is an association diagnostic, not a required arbitrary decline threshold. Cold neural users receive all-history R3 popularity, so their output is independent of learned user embeddings.
+
+### Paired user bootstrap (new minus baseline)
+
+2000 resamples, seed 42, 95% percentile intervals, paired within a fold. Repeated customers across folds are not pooled as independent rows. Selection and multiple comparisons remain limitations.
+
+| Week | Comparison | Metric | Difference | 95% interval |
+| --- | --- | --- | ---: | --- |
+| W9 | neural_minus_recent | ap@12 | -0.004158 | [-0.005249, -0.003153] |
+| W9 | neural_minus_recent | candidate_recall@100 | -0.081520 | [-0.086946, -0.076161] |
+| W9 | neural_minus_recent | candidate_recall@200 | -0.128949 | [-0.135521, -0.122603] |
+| W9 | neural_minus_repeat | ap@12 | -0.016365 | [-0.018591, -0.014304] |
+| W9 | neural_minus_repeat | candidate_recall@100 | -0.047217 | [-0.051077, -0.043163] |
+| W9 | neural_minus_repeat | candidate_recall@200 | -0.059751 | [-0.064066, -0.055353] |
+| W9 | neural_minus_hybrid | ap@12 | -0.015535 | [-0.017787, -0.013364] |
+| W9 | neural_minus_hybrid | candidate_recall@100 | -0.069346 | [-0.074007, -0.064887] |
+| W9 | neural_minus_hybrid | candidate_recall@200 | -0.091975 | [-0.097186, -0.086629] |
+| W9 | combined_minus_hybrid | ap@12 | -0.001168 | [-0.001395, -0.000965] |
+| W9 | combined_minus_hybrid | candidate_recall@100 | -0.029377 | [-0.032318, -0.026595] |
+| W9 | combined_minus_hybrid | candidate_recall@200 | -0.036786 | [-0.039948, -0.033732] |
+| W9 | combined_minus_recent | ap@12 | +0.010209 | [+0.007964, +0.012468] |
+| W9 | combined_minus_recent | candidate_recall@100 | -0.041551 | [-0.047659, -0.035797] |
+| W9 | combined_minus_recent | candidate_recall@200 | -0.073761 | [-0.080306, -0.067231] |
+| W9 | combined_minus_neural | ap@12 | +0.014367 | [+0.012209, +0.016627] |
+| W9 | combined_minus_neural | candidate_recall@100 | +0.039969 | [+0.036271, +0.043845] |
+| W9 | combined_minus_neural | candidate_recall@200 | +0.055188 | [+0.050928, +0.059423] |
+| W10 | neural_minus_recent | ap@12 | -0.003142 | [-0.004460, -0.001687] |
+| W10 | neural_minus_recent | candidate_recall@100 | -0.072984 | [-0.078545, -0.067378] |
+| W10 | neural_minus_recent | candidate_recall@200 | -0.119461 | [-0.126585, -0.112729] |
+| W10 | neural_minus_repeat | ap@12 | -0.018418 | [-0.020764, -0.016164] |
+| W10 | neural_minus_repeat | candidate_recall@100 | -0.057151 | [-0.061502, -0.052887] |
+| W10 | neural_minus_repeat | candidate_recall@200 | -0.069081 | [-0.074038, -0.064368] |
+| W10 | neural_minus_hybrid | ap@12 | -0.017263 | [-0.019690, -0.014965] |
+| W10 | neural_minus_hybrid | candidate_recall@100 | -0.070865 | [-0.075739, -0.066088] |
+| W10 | neural_minus_hybrid | candidate_recall@200 | -0.094716 | [-0.100324, -0.089371] |
+| W10 | combined_minus_hybrid | ap@12 | -0.001306 | [-0.001550, -0.001060] |
+| W10 | combined_minus_hybrid | candidate_recall@100 | -0.030659 | [-0.033690, -0.027685] |
+| W10 | combined_minus_hybrid | candidate_recall@200 | -0.039863 | [-0.043457, -0.036400] |
+| W10 | combined_minus_recent | ap@12 | +0.012815 | [+0.010272, +0.015514] |
+| W10 | combined_minus_recent | candidate_recall@100 | -0.032778 | [-0.039076, -0.026170] |
+| W10 | combined_minus_recent | candidate_recall@200 | -0.064607 | [-0.071702, -0.057412] |
+| W10 | combined_minus_neural | ap@12 | +0.015957 | [+0.013630, +0.018382] |
+| W10 | combined_minus_neural | candidate_recall@100 | +0.040205 | [+0.036470, +0.044153] |
+| W10 | combined_minus_neural | candidate_recall@200 | +0.054854 | [+0.050498, +0.059179] |
+| W11 | neural_minus_recent | ap@12 | -0.002463 | [-0.003928, -0.001092] |
+| W11 | neural_minus_recent | candidate_recall@100 | -0.060868 | [-0.066321, -0.055549] |
+| W11 | neural_minus_recent | candidate_recall@200 | -0.109566 | [-0.116738, -0.103148] |
+| W11 | neural_minus_repeat | ap@12 | -0.019199 | [-0.021742, -0.016772] |
+| W11 | neural_minus_repeat | candidate_recall@100 | -0.062325 | [-0.066933, -0.057681] |
+| W11 | neural_minus_repeat | candidate_recall@200 | -0.078496 | [-0.083650, -0.073141] |
+| W11 | neural_minus_hybrid | ap@12 | -0.018426 | [-0.020917, -0.016028] |
+| W11 | neural_minus_hybrid | candidate_recall@100 | -0.074071 | [-0.079048, -0.068688] |
+| W11 | neural_minus_hybrid | candidate_recall@200 | -0.101560 | [-0.107543, -0.095443] |
+| W11 | combined_minus_hybrid | ap@12 | -0.001275 | [-0.001512, -0.001051] |
+| W11 | combined_minus_hybrid | candidate_recall@100 | -0.032357 | [-0.035437, -0.029178] |
+| W11 | combined_minus_hybrid | candidate_recall@200 | -0.041254 | [-0.045005, -0.037727] |
+| W11 | combined_minus_recent | ap@12 | +0.014689 | [+0.012006, +0.017330] |
+| W11 | combined_minus_recent | candidate_recall@100 | -0.019154 | [-0.025390, -0.012915] |
+| W11 | combined_minus_recent | candidate_recall@200 | -0.049260 | [-0.056569, -0.042497] |
+| W11 | combined_minus_neural | ap@12 | +0.017152 | [+0.014794, +0.019650] |
+| W11 | combined_minus_neural | candidate_recall@100 | +0.041714 | [+0.037614, +0.045684] |
+| W11 | combined_minus_neural | candidate_recall@200 | +0.060306 | [+0.055416, +0.065071] |
+
+## What the evidence says
+
+Neural mean CR200 is **0.047596**, recent popularity **0.166921**, classical hybrid **0.143680**. Fixed-budget combined CR200 is **0.104379**. The neural run does not outperform the strongest classical retrieval comparator; do not promote it as a performance improvement.
+
+The oracle union of hybrid top-200 and neural top-200 has mean recall **0.149310**, versus hybrid **0.143680**. Any gain indicates complementary relevant candidates, but this union may contain 400 items and is **not** equal-budget Recall@200. The measured 50/50 allocator loses useful classical slots; complementarity alone does not justify that allocation.
+
+Neural tail recall@200=0.014096 versus recent=0.029238 and hybrid=0.040308. Read tail recall alongside coverage: a wider output vocabulary alone does not establish relevance.
+
+Neural returning-customer CR200 ranges 0.018078–0.024217, while its cold popularity fallback ranges 0.084930–0.106187. The main measured weakness is personalized next-week relevance, rather than catalogue breadth: neural candidate coverage@200 is 1.000000. Exact-search tests agree and emitted recommendations are eligible. This does not prove a single causal explanation.
+
+The toy optimization succeeds; real training loss and next-week retrieval measure different properties on sparse, truncated purchase history. Cold users cannot acquire personalized vectors; current folds also have unseen/ineligible articles. Uncorrected transaction-frequency negatives, other historical positives treated as negatives, changing fashion demand, and a short training schedule are plausible contributors, not causally proven explanations. Training loss alone is insufficient. A cosine objective without logQ does not guarantee popularity-dominated outputs; inspect actual coverage/tail metrics rather than assuming that effect.
+
+R5 should isolate the effect of training-only item-sampling probabilities (logQ) against this uncorrected reference, retain duplicate masks and the identical folds/candidate budget, and inspect loss, embedding spread, head/tail recall and returning-customer performance. More epochs or safe historical behaviour representations are separate experiments; no such feature or logQ is implemented here. Choose the practical retriever from these measured comparisons, not from model complexity.
+
+### Bounded epoch extension
+
+The initial 5-epoch run `outputs/r4/20261211-151026-919615/results.json` had mean neural CR200=0.042965. Continued loss reduction and mostly late checkpoint selection prompted one predeclared extension to 10 epochs with all other training settings unchanged. This is a development experiment, not independent validation.
+
+| Week | Initial selected epoch | Initial neural CR200 | Extended selected epoch | Extended neural CR200 |
+| --- | ---: | ---: | ---: | ---: |
+| W9 | 5 | 0.039413 | 10 | 0.043439 |
+| W10 | 5 | 0.045036 | 10 | 0.051583 |
+| W11 | 5 | 0.044445 | 10 | 0.047766 |
+### Training-only embedding inspection
+
+2048 uniformly sampled training records without replacement; seed42; permuted comparison excludes same target ID; top1 among contiguous sample batches of at most128; all historical item vectors for spread.
+
+Training-fit diagnostics only; neither validation performance nor causal evidence about negative sampling.
+
+| Week | Observed pair mean cosine | Permuted different-item mean cosine | Batch128 training item top1 | All-item mean pairwise cosine | Sample user mean pairwise cosine | Mean coordinate std |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| W9 | 0.276606 | 0.045594 | 0.215820 | 0.061663 | 0.064537 | 0.120706 |
+| W10 | 0.275079 | 0.035253 | 0.234375 | 0.059594 | 0.051639 | 0.120878 |
+| W11 | 0.276518 | 0.041484 | 0.213867 | 0.061451 | 0.085017 | 0.120735 |
+
+A positive training-pair gap establishes fitted association, not future relevance. Mean pairwise cosine and coordinate variation describe vector spread; they cannot on their own establish semantic quality or explain poor validation recall.
+
+## Reproduce and limits
+
+```bash
+source .venv/bin/activate
+python -m pytest -q
+python scripts/train_two_tower.py --config configs/two_tower.toml
+python scripts/train_two_tower.py --config configs/two_tower_extended.toml
+python scripts/summarize_two_tower.py --run outputs/r4/20261211-152118-582953/results.json --reference-run outputs/r4/20261211-151026-919615/results.json
+```
+
+Each run writes new ignored output paths. Checkpoints include state, maps/history, optimizer state, config and epoch; loading verifies identity. Vector artifacts also bind to a model-weight fingerprint. Checkpoint loading supports inference; exact mid-training resume/RNG restoration is not implemented.
+
+The GPU notebook is an unexecuted remote template that reuses this entry point. Only the execution device recorded above is measured; no full-population neural result is claimed. The pinned macOS wheels require isolated FAISS subprocess search due to an observed duplicate OpenMP runtime abort; Linux uses direct IndexFlatIP. The matrix backend is the measured local default. No approximate index, W12 evaluation, R5 correction or R6 ranker exists.
+
+![Measured R4 loss and development retrieval curves](figures/r4/training.png)
+
+![Measured equal-budget R4 comparison](figures/r4/comparison.png)
