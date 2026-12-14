@@ -18,9 +18,12 @@ import torch
 from torch.utils.data import DataLoader
 
 from recsys.baselines import BaselineSuite
+from recsys.candidate_export import export_candidates
+from recsys.retrieval_analysis import add_popularity_metrics
+from recsys.sampling import ArticleSampling
 from recsys.folds import build_dataset, evaluation_population, load_ground_truth
 from recsys.metrics import evaluate_rankings, mean_average_precision_at_k, paired_bootstrap_ci, long_tail_articles, long_tail_recall_at_k, catalogue_coverage
-from recsys.retrieval import NeuralRetriever, combine_candidates
+from recsys.retrieval import NeuralRetriever, combine_candidates, model_fingerprint
 from recsys.runlog import log_run
 from recsys.training import overfit_diagnostic, train_epoch, validate_training_config
 from recsys.two_tower import PurchaseDataset, TwoTower, history_identity, load_checkpoint, save_checkpoint, seed_everything
@@ -41,17 +44,22 @@ def evaluate(inputs, labels, population, pools, config):
     for key in ('candidate_recall@100','candidate_recall_ceiling@12|100'):
         result.aggregate[key] = hundred.aggregate[key]
         result.per_user[key] = hundred.per_user[key]
-    tail = long_tail_articles(popularity,config['head_fraction'])
-    result.per_user['long_tail_recall@200'] = [long_tail_recall_at_k(labels.articles_by_customer[u],pools[200][u],tail,200) for u in result.per_user.index]
-    tail_mean = result.per_user['long_tail_recall@200'].mean()
-    result.aggregate['long_tail_recall@200'] = float(tail_mean) if pd.notna(tail_mean) else None
+    analysis = None
+    if config.get('head_tail_analysis',False):
+        analysis = add_popularity_metrics(result.per_user,result.aggregate,popularity,
+                                         labels.articles_by_customer,pools,config['head_fraction'])
+    else:
+        tail = long_tail_articles(popularity,config['head_fraction'])
+        result.per_user['long_tail_recall@200'] = [long_tail_recall_at_k(labels.articles_by_customer[u],pools[200][u],tail,200) for u in result.per_user.index]
+        tail_mean = result.per_user['long_tail_recall@200'].mean()
+        result.aggregate['long_tail_recall@200'] = float(tail_mean) if pd.notna(tail_mean) else None
     for budget in (100,200):
         result.aggregate[f'coverage@{budget}'] = catalogue_coverage(pools[budget],inputs.eligible_articles,budget)
     segments = {}
     for name, mask in [('cold_start',population['cold_start']),('returning',~population['cold_start'])]:
         selected = result.per_user.loc[population.loc[mask,'customer_id']]
         segments[name] = {'users':len(selected), **{c:float(v) if pd.notna(v) else None for c,v in selected.mean().items()}}
-    return {'aggregate':result.aggregate,'segments':segments,'validity':result.diagnostics}, result.per_user
+    return {'aggregate':result.aggregate,'segments':segments,'validity':result.diagnostics,'popularity_analysis':analysis}, result.per_user
 
 
 def run_fold(config, week, output):
@@ -63,16 +71,26 @@ def run_fold(config, week, output):
     users = list(labels.customers)
     folder = output/f'W{week}'; folder.mkdir()
     dataset = PurchaseDataset(inputs)
+    sampling = None
+    sampling_summary = None
+    if 'logq_correction' in config:
+        fitted = ArticleSampling.fit(dataset.pairs[:,1],inputs.article_map.ids)
+        fitted.save(folder/'sampling.npz',history_identity(inputs))
+        sampling_summary = fitted.summary()
+        sampling = fitted.to(config['device']) if config['logq_correction'] else None
+    pairs_sha256 = __import__('hashlib').sha256(dataset.pairs.numpy().tobytes()).hexdigest()
     generator = torch.Generator().manual_seed(config['seed'])
     loader = DataLoader(dataset,batch_size=config['batch_size'],shuffle=True,drop_last=False,num_workers=0,generator=generator)
     model = TwoTower(len(inputs.customer_map.ids)+1,len(inputs.article_map.ids)+1,
         config['id_dim'],config['hidden_dim'],config['embedding_dim']).to(config['device'])
+    initial_weights_sha256 = model_fingerprint(model)
     optimizer = torch.optim.AdamW(model.parameters(),lr=config['learning_rate'],weight_decay=config['weight_decay'])
     records, best = [], -1.
     parameters = sum(p.numel() for p in model.parameters())
     print(f'W{week}: {len(dataset):,} positives, {parameters:,} parameters, {len(users):,} evaluation users',flush=True)
     for epoch in range(1,config['epochs']+1):
-        record = {'epoch':epoch,**train_epoch(model,loader,optimizer,temperature=config['temperature'],device=config['device'])}
+        record = {'epoch':epoch,**train_epoch(model,loader,optimizer,temperature=config['temperature'],device=config['device'],
+            sampling=sampling,audit_order=config.get('audit_batch_order',False))}
         tick = time.perf_counter()
         retriever = NeuralRetriever(model,inputs,backend=config['retrieval_backend'],batch_size=config['query_batch_size'])
         prediction = ids(retriever.recommend(users,200))
@@ -123,17 +141,26 @@ def run_fold(config, week, output):
         frame.to_parquet(folder/f'{name}-scores.parquet')
         print(f'  {name}: MAP={metrics["aggregate"]["map@12"]:.6f} CR200={metrics["aggregate"]["candidate_recall@200"]:.6f}',flush=True)
     paired = {}
-    for new,old in [('neural','recent'),('neural','repeat'),('neural','hybrid'),('combined','hybrid'),('combined','recent'),('combined','neural')]:
-        paired[f'{new}_minus_{old}'] = {metric:paired_bootstrap_ci(scores[old][metric].to_dict(),scores[new][metric].to_dict(),
-            iterations=config['bootstrap_iterations'],confidence=config['confidence'],seed=config['seed'])
-            for metric in ('ap@12','candidate_recall@100','candidate_recall@200')}
+    if config.get('baseline_bootstrap',True):
+        for new,old in [('neural','recent'),('neural','repeat'),('neural','hybrid'),('combined','hybrid'),('combined','recent'),('combined','neural')]:
+            paired[f'{new}_minus_{old}'] = {metric:paired_bootstrap_ci(scores[old][metric].to_dict(),scores[new][metric].to_dict(),
+                iterations=config['bootstrap_iterations'],confidence=config['confidence'],seed=config['seed'])
+                for metric in ('ap@12','candidate_recall@100','candidate_recall@200')}
     union = float(np.mean([len((set(pools_by_model['hybrid'][u])|set(pools_by_model['neural'][u])) & labels.articles_by_customer[u])/len(labels.articles_by_customer[u]) for u in users]))
+    export_rows = None
+    export_seconds = None
+    if config.get('candidate_export',False):
+        tick = time.perf_counter()
+        export_rows = export_candidates(folder,retriever,suite,users,logq_correction=config.get('logq_correction',False))
+        export_seconds = time.perf_counter()-tick
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     report = {'label_week':week,'cutoff':str(inputs.cutoff),'history_records':len(inputs.history),
         'historical_customers':len(inputs.customer_map.ids),'eligible_articles':len(inputs.eligible_articles),'evaluation_users':len(users),
         'cold_start_users':int(population['cold_start'].sum()),'parameters':parameters,'selected_epoch':payload['epoch'],
         'epochs':records,'models':models,'paired':paired,'oracle_union_recall_200_plus_200':union,
         'identity':{k:v for k,v in history_identity(inputs).items() if k not in ('customer_ids','article_ids')},
+        'sampling':sampling_summary,'initial_weights_sha256':initial_weights_sha256,'training_pairs_sha256':pairs_sha256,
+        'candidate_export_rows':export_rows,'candidate_export_seconds':export_seconds,
         'classical_fit_seconds':suite.fit_seconds,'elapsed_seconds':time.perf_counter()-started,
         'process_peak_rss_bytes':int(peak if sys.platform=='darwin' else peak*1024)}
     (folder/'summary.json').write_text(json.dumps(report,indent=2,allow_nan=False))

@@ -194,4 +194,12 @@ def combine_candidates(classical: list[Candidate], neural: list[Candidate], k: i
             if candidate.article_id not in seen:
                 out.append(Candidate(candidate.article_id, 1/(len(out)+1), candidate.provenance))
                 seen.add(candidate.article_id); admitted += 1
-    return out
+    # Preserve overlapping source evidence even when another source admitted the item.
+    evidence = {}
+    for candidate in [*classical,*neural]:
+        if candidate.article_id in seen:
+            merged = evidence.setdefault(candidate.article_id,[])
+            for entry in candidate.provenance:
+                if entry not in merged:
+                    merged.append(entry)
+    return [Candidate(c.article_id,c.score,tuple(evidence[c.article_id])) for c in out]

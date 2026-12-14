@@ -152,28 +152,47 @@ class TwoTower(nn.Module):
         return self.user_tower(users, **(user_features or {})), self.item_tower(items, **(item_features or {}))
 
 
-def in_batch_loss(users: torch.Tensor, items: torch.Tensor, item_ids: torch.Tensor,
-                  temperature: float = .1) -> tuple[torch.Tensor, bool]:
-    """Masked diagonal CE. Same-item off-diagonal positions are never negatives.
+def in_batch_logits(users: torch.Tensor, items: torch.Tensor, item_ids: torch.Tensor,
+                    temperature: float = .1, *, item_log_q: torch.Tensor | None = None) -> torch.Tensor:
+    """(B,D) towers -> masked (B,B) logits; optional (B,) column logQ, applied once.
 
-    Inputs U,V (B,D), int64 item IDs (B,). Logits/mask (B,B). All-same-item
-    batch -> differentiable zero, skipped=True (caller must skip optimizer step).
-    No other known positives or future labels are consulted; no logQ in R4.
+    Q is fixed training-row sampling probability, not a learned tensor. Masking
+    excludes only duplicate copies of the target item, preserving R4's policy.
     """
     if isinstance(temperature, bool) or not np.isfinite(temperature) or temperature <= 0:
         raise ValueError('temperature must be positive and finite')
     if users.ndim != 2 or users.shape != items.shape or len(users) == 0 or item_ids.shape != (len(users),) or item_ids.dtype != torch.long:
         raise ValueError('Invalid in-batch tensor shapes/types')
+    if users.device != items.device or item_ids.device != users.device:
+        raise ValueError('In-batch tensors must share a device')
     if not torch.isfinite(users).all() or not torch.isfinite(items).all():
         raise ValueError('Nonfinite embeddings')
     if (item_ids <= 0).any():
         raise ValueError('Training item IDs must be known, positive indices')
-    if torch.unique(item_ids).numel() < 2:
-        return (users.sum() + items.sum()) * 0, True
     logits = users @ items.T / temperature
+    if item_log_q is not None:
+        if item_log_q.shape != (len(users),) or not item_log_q.is_floating_point() or item_log_q.device != logits.device:
+            raise ValueError('logQ must be a same-device floating (B,) tensor')
+        if item_log_q.requires_grad or not torch.isfinite(item_log_q).all() or (item_log_q > 0).any():
+            raise ValueError('logQ must be fixed, finite and nonpositive')
+        logits = logits - item_log_q.to(logits.dtype)[None, :]
+    if not torch.isfinite(logits).all():
+        raise FloatingPointError('Nonfinite unmasked logits; check temperature/logQ')
     same_item = item_ids[:, None].eq(item_ids[None, :])
     same_item.fill_diagonal_(False)
-    logits = logits.masked_fill(same_item, -torch.inf)
+    return logits.masked_fill(same_item, -torch.inf)
+
+
+def in_batch_loss(users: torch.Tensor, items: torch.Tensor, item_ids: torch.Tensor,
+                  temperature: float = .1, *, item_log_q: torch.Tensor | None = None) -> tuple[torch.Tensor, bool]:
+    """Diagonal CE; no other-positive masking. All-same-item batches skip AdamW.
+
+    Omitting item_log_q preserves R4. Correction changes training only; retrieval
+    still scores unit-vector dot products without subtracting logQ a second time.
+    """
+    logits = in_batch_logits(users,items,item_ids,temperature,item_log_q=item_log_q)
+    if torch.unique(item_ids).numel() < 2:
+        return (users.sum() + items.sum()) * 0, True
     return F.cross_entropy(logits, torch.arange(len(users), device=users.device)), False
 
 
