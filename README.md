@@ -5,11 +5,11 @@ week using the Kaggle H&M Personalized Fashion Recommendations dataset.
 This internship portfolio project prioritises mathematical correctness,
 reproducibility, evaluation integrity and explainable engineering.
 
-**Current milestone: R4.** Classical baselines and a trainable PyTorch two-tower
-retriever are implemented with development comparisons, exact matrix/FAISS search
-and leakage tests. W12 remains sealed. LogQ, learned ranking and serving (R5–R8)
-remain planned.
-See [measured results](docs/R1-results.md), [the implementation guide](docs/R1-guide.md),
+**Current milestone: R5.** Classical baselines, two-tower retrieval and a
+configuration-controlled logQ training correction are implemented with controlled
+development comparisons and leakage checks. W12 remains sealed. Learned ranking,
+final evaluation and serving (R6–R8) remain planned.
+See [measured milestone results](docs/results.md), [the public R1 guide](docs/R1-guide.md),
 [the design](docs/design/R1.md) and [the run log](docs/log.md).
 
 ## Environment
@@ -316,6 +316,57 @@ resume and RNG restoration are not implemented. Keep data, model weights,
 original-ID maps and remote environment bundles out of Git. Run the R4 summarizer
 after any R3 summarizer, which rebuilds its historical report.
 
+## R5 sampling correction
+
+Read [the R5 design](docs/design/R5.md) and the R5 section of
+[measured results](docs/results.md). The sampler shuffles purchase rows uniformly,
+so `ArticleSampling` estimates `Q(article)=training_count/number_of_pairs` from
+that fold's actual encoded pair column. Duplicates remain rows. Unknown and
+zero-count articles cannot be looked up for correction; no smoothing or clipping
+is applied to valid empirical probabilities.
+
+The loss optionally subtracts `batch_log_q[None, :]` from the already temperature-
+scaled `(B,B)` logits, including positive columns, before the existing duplicate
+mask and cross-entropy. A `(B,)` vector broadcasts as `(1,B)` without allocating
+another full correction matrix. Inference still uses unit-vector similarity;
+there is no inference-time popularity adjustment. Marginal-Q sampled softmax is
+an approximation for finite, masked batches sampled without replacement.
+
+```bash
+source .venv/bin/activate
+python scripts/run_logq_ablation.py --verify-only
+python scripts/run_logq_ablation.py --config configs/logq.toml
+python scripts/summarize_logq.py --run outputs/r5/RUN/results.json
+```
+
+The runner trains both arms freshly for W9/W10/W11. It verifies equal initial
+weights, training-pair/Q identities, every epoch's pair order and classical
+comparator metrics. Architecture, optimizer, seed, batch size, temperature, epoch
+budget, eligible catalogue, query population and best-CR200 selection policy stay
+fixed. Each arm may select a different epoch under the same policy. These remain
+development-selected estimates; a positive metric or interval is not a final-test
+claim.
+
+Head/tail definitions match R2: historical top10% of eligible articles by count
+is head, with ID ties; the rest is tail. Segment recall excludes customers with
+no relevant segment items and reports their counts. Overall recall keeps unseen
+and ineligible truth; their prevalence is reported separately. Paired intervals
+align customer IDs within each fold. Output popularity measures repeated item
+occurrences across user lists; coverage instead counts distinct returned items.
+
+The fixed-budget combined pool keeps 200 unique eligible items and preserves
+source evidence, including scores from overlapping sources. Ignored batched
+Parquet exports contain neural cosine (null for popularity fallback), source
+membership/rank/score fields and a cutoff/model identity sidecar. R6 must rebuild
+candidates and features for each training label week's own cutoff; these later
+evaluation artifacts cannot be reused backwards. No LightGBM model is implemented.
+
+The existing CPU/CUDA core supports the same ablation on a validated GPU runtime
+by copying `configs/logq.toml`, changing device/output paths, and calling the R5
+runner. The R4 notebook remains its separately labelled R4 template. No remote
+GPU result is implied by either workflow. Run the R5 summarizer last if rebuilding
+historical R3/R4 reports.
+
 ## Repository layout
 
 | Path | Role |
@@ -337,6 +388,9 @@ after any R3 summarizer, which rebuilds its historical report.
 | `scripts/train_two_tower.py` / `summarize_two_tower.py` | Independent development training, measured comparisons and curves |
 | `notebooks/two_tower_gpu.ipynb` / `scripts/export_r4_development.py` | Remote template and private subset-only transfer |
 | `tests/test_two_tower.py` / `test_retrieval.py` / `test_training.py` / `test_r4_delivery.py` | Learnability, vector equivalence, artifacts and leakage checks |
+| `src/recsys/sampling.py` / `retrieval_analysis.py` / `candidate_export.py` | R5 historical Q, head/tail/exposure analysis and source-preserving candidate exports |
+| `configs/logq.toml` / `scripts/run_logq_ablation.py` / `summarize_logq.py` | Controlled correction ablation, audited pairing and measured report |
+| `tests/test_logq.py` | Independent arithmetic, objective parity, canaries, segments and CPU ablation |
 | `scripts/check_setup.py` / `tests/test_setup.py` | R0 environment/header checks retained |
 | `data/raw/` | Original CSVs, ignored |
 | `data/processed/r1/` | Metadata, development, subset and isolated heldout Parquet, ignored |
