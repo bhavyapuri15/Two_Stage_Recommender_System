@@ -685,3 +685,209 @@ The GPU notebook is an unexecuted remote template that reuses this entry point. 
 ![Measured R4 loss and development retrieval curves](figures/r4/training.png)
 
 ![Measured equal-budget R4 comparison](figures/r4/comparison.png)
+
+<!-- R5 measured results -->
+
+# R5 — controlled logQ correction
+
+Actual run: `outputs/r5/20261214-141351-638791/results.json`; device `cpu`; versions `{'torch': '2.9.1', 'numpy': '2.5.5', 'pandas': '3.1.2', 'pyarrow': '26.0.1', 'faiss-cpu': '1.13.2'}`. Six complete subset fold/arm runs; W12 remains sealed. No R6 ranker or remote/full-population training is claimed.
+
+## Implementation and controlled protocol
+
+Estimate Q(article)=count/N on the actual pre-cutoff purchase-pair column. Uniform row shuffling without replacement preserves this marginal; duplicate purchase records remain rows. No label frequencies, smoothing or clipping. Unknown/zero-count slots have neutral storage and are rejected at training lookup.
+
+Training logits are `U @ V.T / temperature - batch_log_q[None,:]`. Correct both positive and negative columns, then apply the unchanged duplicate-positive mask and stable diagonal cross-entropy. No other-positive mask or logQ adjustment at inference. The marginal-Q correction is approximate for the finite without-replacement/masked batch, not a claim of unbiased full-catalogue likelihood.
+
+Architecture and optimizer match R4: ID64, hidden64, output64, ReLU and L2; AdamW lr0.001, weight decay0.0001, batch256, temperature0.1, seed42, 10 epochs. Each fold/arm starts fresh, selecting best dev CR200 with earliest ties. Initial weights, pair population/Q and every epoch order match across arms; classical aggregates are also checked equal.
+
+| Week | History pairs | Eligible items | Evaluated / cold users | Head / tail truth users | Unseen target users / pairs | Mean unseen truth share | Min Q | Max Q |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| W9 | 233,690 | 21,168 | 7,982 / 3,028 | 4,925 / 6,045 | 1,652 / 2,256 | 0.085579 | 0.00000428 | 0.001566 |
+| W10 | 261,814 | 22,293 | 7,600 / 2,670 | 4,773 / 5,660 | 1,623 / 2,465 | 0.091031 | 0.00000382 | 0.001570 |
+| W11 | 288,496 | 23,409 | 7,144 / 2,351 | 4,646 / 5,133 | 1,595 / 2,271 | 0.092638 | 0.00000347 | 0.001650 |
+
+Head is ceil(10% of eligible items), ordered historical count descending/ID ascending; tail is the rest, identical to R2. Head/tail recalls are macro means over users with at least one truth item in that segment; report counts above and exclude empty segments, never fill undefined values with zero. Unseen target counts are distinct customer/article pairs, not raw records. Their recall is zero because they are ineligible; they remain in the primary overall denominator.
+
+## Equal-budget mean development results
+
+Unweighted means across W9–W11. Fresh uncorrected/corrected models use identical examples and catalogue. Classical profile A is recomputed on the same population; recent is strongest R3 CR200, repeat strongest MAP. Combined pools use a fixed total200 (half classical-hybrid, half new neural, deduplicate/fill); actual budget-specific12/100 pools are evaluated separately.
+
+| Model | map@12 | recall@12 | ndcg@12 | candidate_recall@100 | candidate_recall@200 | head_recall@200 | long_tail_recall@200 | coverage@200 | retrieved_head_fraction@200 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| recent | 0.006556 | 0.021074 | 0.012677 | 0.103665 | 0.166921 | 0.377422 | 0.029238 | 0.008988 | 0.881667 |
+| repeat | 0.021296 | 0.039521 | 0.030209 | 0.087438 | 0.116705 | 0.243973 | 0.025576 | 0.560923 | 0.986185 |
+| classical hybrid | 0.020377 | 0.039105 | 0.029090 | 0.103301 | 0.143680 | 0.293112 | 0.040308 | 0.939889 | 0.756392 |
+| uncorrected neural | 0.003302 | 0.008082 | 0.005527 | 0.031874 | 0.047596 | 0.094111 | 0.014096 | 1.000000 | 0.414774 |
+| logQ neural | 0.004082 | 0.011530 | 0.007785 | 0.058952 | 0.090041 | 0.214761 | 0.000000 | 0.028470 | 0.998811 |
+| classical + uncorrected | 0.019127 | 0.029946 | 0.025368 | 0.072504 | 0.104379 | 0.195199 | 0.040186 | 1.000000 | 0.482198 |
+| classical + logQ | 0.019542 | 0.033462 | 0.026845 | 0.088666 | 0.125894 | 0.251664 | 0.037296 | 0.939827 | 0.776023 |
+
+Coverage is distinct returned eligible items/catalogue; retrieved head fraction measures output exposure, not relevant hits. A lower exposure count alone is not a relevance gain.
+
+### Per-fold neural and combined performance
+
+| Week | Arm / model | Selected epoch | MAP12 | NDCG12 | CR100 | CR200 | Head R100 | Head R200 | Tail R100 | Tail R200 | Cold CR200 | Returning CR200 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| W9 | uncorrected / neural | 10 | 0.002746 | 0.005096 | 0.028982 | 0.043439 | 0.061913 | 0.093608 | 0.006640 | 0.011581 | 0.084930 | 0.018078 |
+| W9 | uncorrected / combined | 10 | 0.017113 | 0.022976 | 0.068952 | 0.098627 | 0.128403 | 0.194297 | 0.027170 | 0.034343 | 0.110725 | 0.091233 |
+| W10 | uncorrected / neural | 10 | 0.003682 | 0.006168 | 0.033758 | 0.051583 | 0.066377 | 0.100944 | 0.010136 | 0.016897 | 0.102112 | 0.024217 |
+| W10 | uncorrected / combined | 10 | 0.019639 | 0.025773 | 0.073964 | 0.106437 | 0.127438 | 0.199791 | 0.035248 | 0.041341 | 0.114170 | 0.102249 |
+| W11 | uncorrected / neural | 10 | 0.003478 | 0.005316 | 0.032881 | 0.047766 | 0.058735 | 0.087781 | 0.010201 | 0.013810 | 0.106187 | 0.019110 |
+| W11 | uncorrected / combined | 10 | 0.020630 | 0.027355 | 0.074595 | 0.108072 | 0.122031 | 0.191509 | 0.036143 | 0.044874 | 0.115387 | 0.104484 |
+| W9 | logq / neural | 2 | 0.004310 | 0.008126 | 0.052666 | 0.079804 | 0.130164 | 0.197545 | 0.000000 | 0.000000 | 0.084930 | 0.076671 |
+| W9 | logq / combined | 2 | 0.017503 | 0.024342 | 0.082648 | 0.117400 | 0.163678 | 0.245318 | 0.026512 | 0.031343 | 0.110725 | 0.121479 |
+| W10 | logq / neural | 1 | 0.004359 | 0.007947 | 0.061131 | 0.091800 | 0.148774 | 0.223556 | 0.000000 | 0.000000 | 0.102112 | 0.086215 |
+| W10 | logq / combined | 1 | 0.020020 | 0.027167 | 0.089487 | 0.128243 | 0.168704 | 0.258023 | 0.033718 | 0.038564 | 0.114170 | 0.135865 |
+| W11 | logq / neural | 2 | 0.003577 | 0.007284 | 0.063059 | 0.098520 | 0.141753 | 0.223181 | 0.000000 | 0.000000 | 0.106187 | 0.094759 |
+| W11 | logq / combined | 2 | 0.021102 | 0.029028 | 0.093862 | 0.132039 | 0.167519 | 0.251650 | 0.035066 | 0.041980 | 0.115387 | 0.140207 |
+
+Cold neural users receive exactly the R3 all-history popularity fallback. Correction cannot change that branch. These are development-selected checkpoints; intervals below do not remove selection bias.
+
+### Popularity of retrieved occurrences and measured runtime
+
+Popularity statistics count an item once per appearance across user lists, using training-only transaction counts. Quantiles are within a fold over output occurrences. Coverage instead counts distinct items. Neural inference includes selected CPU checkpoint indexing plus shared200 retrieval; combined also includes classical list construction. Export and per-epoch validation are separate from optimizer time. Peak RSS is the whole process high-water mark, not isolated model or GPU memory.
+
+| Week | Arm | Final loss | Epoch | Optimizer seconds | Index + neural retrieval seconds | Export seconds | Peak RSS GiB | Head slots@200 | Mean historical count | Count p25 / median / p75 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| W9 | uncorrected | 4.431640 | 10 | 94.07 | 2.51 | 51.83 | 1.297 | 0.438168 | 60.397 | 2 / 15 / 112 |
+| W10 | uncorrected | 4.427821 | 10 | 109.41 | 2.79 | 45.95 | 1.297 | 0.413028 | 61.816 | 2 / 13 / 119 |
+| W11 | uncorrected | 4.440640 | 10 | 127.56 | 2.68 | 39.34 | 1.297 | 0.393126 | 63.368 | 2 / 12 / 128 |
+| W9 | logq | 4.536275 | 2 | 91.79 | 2.76 | 51.43 | 1.297 | 0.999999 | 136.933 | 101 / 125 / 152 |
+| W10 | logq | 4.557721 | 1 | 124.14 | 3.27 | 47.44 | 1.297 | 0.996435 | 148.199 | 110 / 133 / 169 |
+| W11 | logq | 4.556002 | 2 | 124.83 | 2.64 | 38.64 | 1.297 | 1.000000 | 163.829 | 121 / 141 / 183 |
+
+Loss magnitudes across objectives are not directly comparable: logQ changes the choice logits. Compare each curve within its objective and use retrieval metrics for model selection.
+
+## Paired evaluation uncertainty
+
+2000 paired customer resamples per fold, 95% percentile intervals, seed42. Customer IDs are explicitly aligned. Segment CIs use the same nonempty-truth segment users. Relative delta is delta/abs(baseline mean), undefined for baseline0. No cross-fold pooling, training-seed variance or multiple-comparison correction.
+
+| Week | Comparison | Metric | Users | Absolute delta | Relative delta | 95% interval | Direction |
+| --- | --- | --- | ---: | ---: | ---: | --- | --- |
+| W9 | logq_minus_uncorrected | ap@12 | 7982 | +0.001565 | 0.569757 | [+0.000861, +0.002339] | positive |
+| W9 | logq_minus_uncorrected | ndcg@12 | 7982 | +0.003030 | 0.594602 | [+0.002023, +0.004036] | positive |
+| W9 | logq_minus_uncorrected | candidate_recall@100 | 7982 | +0.023684 | 0.817186 | [+0.020562, +0.026790] | positive |
+| W9 | logq_minus_uncorrected | candidate_recall@200 | 7982 | +0.036365 | 0.837152 | [+0.032489, +0.040166] | positive |
+| W9 | logq_minus_uncorrected | head_recall@100 | 4925 | +0.068251 | 1.102364 | [+0.061578, +0.075097] | positive |
+| W9 | logq_minus_uncorrected | head_recall@200 | 4925 | +0.103937 | 1.110339 | [+0.096117, +0.111908] | positive |
+| W9 | logq_minus_uncorrected | long_tail_recall@100 | 6045 | -0.006640 | -1.000000 | [-0.008535, -0.004846] | negative |
+| W9 | logq_minus_uncorrected | long_tail_recall@200 | 6045 | -0.011581 | -1.000000 | [-0.014059, -0.009208] | negative |
+| W9 | logq_minus_uncorrected | retrieved_head_fraction@200 | 7982 | +0.561830 | 1.282225 | [+0.551869, +0.571138] | positive |
+| W9 | logq_minus_uncorrected | retrieved_mean_log1p_count@200 | 7982 | +1.885723 | 0.633574 | [+1.852232, +1.916988] | positive |
+| W9 | combined_logq_minus_combined_uncorrected | ap@12 | 7982 | +0.000390 | 0.022814 | [+0.000273, +0.000519] | positive |
+| W9 | combined_logq_minus_combined_uncorrected | ndcg@12 | 7982 | +0.001366 | 0.059474 | [+0.001002, +0.001761] | positive |
+| W9 | combined_logq_minus_combined_uncorrected | candidate_recall@100 | 7982 | +0.013696 | 0.198638 | [+0.011789, +0.015784] | positive |
+| W9 | combined_logq_minus_combined_uncorrected | candidate_recall@200 | 7982 | +0.018773 | 0.190339 | [+0.016570, +0.021174] | positive |
+| W9 | combined_logq_minus_combined_uncorrected | head_recall@100 | 4925 | +0.035275 | 0.274720 | [+0.030668, +0.039752] | positive |
+| W9 | combined_logq_minus_combined_uncorrected | head_recall@200 | 4925 | +0.051021 | 0.262596 | [+0.045428, +0.056408] | positive |
+| W9 | combined_logq_minus_combined_uncorrected | long_tail_recall@100 | 6045 | -0.000658 | -0.024214 | [-0.001150, -0.000259] | negative |
+| W9 | combined_logq_minus_combined_uncorrected | long_tail_recall@200 | 6045 | -0.003000 | -0.087342 | [-0.004302, -0.001791] | negative |
+| W9 | combined_logq_minus_combined_uncorrected | retrieved_head_fraction@200 | 7982 | +0.282272 | 0.571585 | [+0.277297, +0.286977] | positive |
+| W9 | combined_logq_minus_combined_uncorrected | retrieved_mean_log1p_count@200 | 7982 | +0.993867 | 0.320467 | [+0.976150, +1.010406] | positive |
+| W9 | combined_logq_minus_classical_hybrid | ap@12 | 7982 | -0.000778 | -0.042532 | [-0.000975, -0.000576] | negative |
+| W9 | combined_logq_minus_classical_hybrid | ndcg@12 | 7982 | -0.002152 | -0.081240 | [-0.002652, -0.001668] | negative |
+| W9 | combined_logq_minus_classical_hybrid | candidate_recall@100 | 7982 | -0.015681 | -0.159471 | [-0.018366, -0.013046] | negative |
+| W9 | combined_logq_minus_classical_hybrid | candidate_recall@200 | 7982 | -0.018014 | -0.133028 | [-0.020750, -0.015281] | negative |
+| W9 | combined_logq_minus_classical_hybrid | head_recall@100 | 4925 | -0.035401 | -0.177826 | [-0.041550, -0.029914] | negative |
+| W9 | combined_logq_minus_classical_hybrid | head_recall@200 | 4925 | -0.043986 | -0.152041 | [-0.050838, -0.037675] | negative |
+| W9 | combined_logq_minus_classical_hybrid | long_tail_recall@100 | 6045 | -0.002753 | -0.094079 | [-0.003850, -0.001767] | negative |
+| W9 | combined_logq_minus_classical_hybrid | long_tail_recall@200 | 6045 | -0.003048 | -0.088619 | [-0.004218, -0.001990] | negative |
+| W9 | combined_logq_minus_classical_hybrid | retrieved_head_fraction@200 | 7982 | +0.020093 | 0.026577 | [+0.019365, +0.020797] | positive |
+| W9 | combined_logq_minus_classical_hybrid | retrieved_mean_log1p_count@200 | 7982 | +0.094291 | 0.023568 | [+0.091115, +0.097489] | positive |
+| W10 | logq_minus_uncorrected | ap@12 | 7600 | +0.000677 | 0.183830 | [-0.000307, +0.001590] | includes zero |
+| W10 | logq_minus_uncorrected | ndcg@12 | 7600 | +0.001779 | 0.288390 | [+0.000524, +0.002891] | positive |
+| W10 | logq_minus_uncorrected | candidate_recall@100 | 7600 | +0.027373 | 0.810843 | [+0.023712, +0.031177] | positive |
+| W10 | logq_minus_uncorrected | candidate_recall@200 | 7600 | +0.040217 | 0.779653 | [+0.035832, +0.045039] | positive |
+| W10 | logq_minus_uncorrected | head_recall@100 | 4773 | +0.082397 | 1.241343 | [+0.075314, +0.089565] | positive |
+| W10 | logq_minus_uncorrected | head_recall@200 | 4773 | +0.122612 | 1.214649 | [+0.113888, +0.131015] | positive |
+| W10 | logq_minus_uncorrected | long_tail_recall@100 | 5660 | -0.010136 | -1.000000 | [-0.012389, -0.007933] | negative |
+| W10 | logq_minus_uncorrected | long_tail_recall@200 | 5660 | -0.016897 | -1.000000 | [-0.019729, -0.014091] | negative |
+| W10 | logq_minus_uncorrected | retrieved_head_fraction@200 | 7600 | +0.583407 | 1.412514 | [+0.573995, +0.592655] | positive |
+| W10 | logq_minus_uncorrected | retrieved_mean_log1p_count@200 | 7600 | +1.979454 | 0.673223 | [+1.947281, +2.010507] | positive |
+| W10 | combined_logq_minus_combined_uncorrected | ap@12 | 7600 | +0.000381 | 0.019382 | [+0.000267, +0.000506] | positive |
+| W10 | combined_logq_minus_combined_uncorrected | ndcg@12 | 7600 | +0.001393 | 0.054052 | [+0.001038, +0.001776] | positive |
+| W10 | combined_logq_minus_combined_uncorrected | candidate_recall@100 | 7600 | +0.015524 | 0.209880 | [+0.013355, +0.017909] | positive |
+| W10 | combined_logq_minus_combined_uncorrected | candidate_recall@200 | 7600 | +0.021807 | 0.204879 | [+0.019208, +0.024645] | positive |
+| W10 | combined_logq_minus_combined_uncorrected | head_recall@100 | 4773 | +0.041267 | 0.323819 | [+0.036429, +0.046514] | positive |
+| W10 | combined_logq_minus_combined_uncorrected | head_recall@200 | 4773 | +0.058232 | 0.291465 | [+0.052079, +0.064120] | positive |
+| W10 | combined_logq_minus_combined_uncorrected | long_tail_recall@100 | 5660 | -0.001530 | -0.043405 | [-0.002411, -0.000760] | negative |
+| W10 | combined_logq_minus_combined_uncorrected | long_tail_recall@200 | 5660 | -0.002777 | -0.067178 | [-0.003974, -0.001685] | negative |
+| W10 | combined_logq_minus_combined_uncorrected | retrieved_head_fraction@200 | 7600 | +0.294179 | 0.610263 | [+0.289423, +0.298827] | positive |
+| W10 | combined_logq_minus_combined_uncorrected | retrieved_mean_log1p_count@200 | 7600 | +1.052350 | 0.336297 | [+1.034983, +1.068893] | positive |
+| W10 | combined_logq_minus_classical_hybrid | ap@12 | 7600 | -0.000925 | -0.044165 | [-0.001147, -0.000690] | negative |
+| W10 | combined_logq_minus_classical_hybrid | ndcg@12 | 7600 | -0.002381 | -0.080584 | [-0.002977, -0.001764] | negative |
+| W10 | combined_logq_minus_classical_hybrid | candidate_recall@100 | 7600 | -0.015136 | -0.144668 | [-0.018185, -0.012326] | negative |
+| W10 | combined_logq_minus_classical_hybrid | candidate_recall@200 | 7600 | -0.018056 | -0.123418 | [-0.021114, -0.015006] | negative |
+| W10 | combined_logq_minus_classical_hybrid | head_recall@100 | 4773 | -0.035379 | -0.173356 | [-0.041594, -0.028949] | negative |
+| W10 | combined_logq_minus_classical_hybrid | head_recall@200 | 4773 | -0.041754 | -0.139282 | [-0.047944, -0.035435] | negative |
+| W10 | combined_logq_minus_classical_hybrid | long_tail_recall@100 | 5660 | -0.002743 | -0.075229 | [-0.004056, -0.001596] | negative |
+| W10 | combined_logq_minus_classical_hybrid | long_tail_recall@200 | 5660 | -0.002713 | -0.065738 | [-0.003850, -0.001758] | negative |
+| W10 | combined_logq_minus_classical_hybrid | retrieved_head_fraction@200 | 7600 | +0.020065 | 0.026535 | [+0.019296, +0.020825] | positive |
+| W10 | combined_logq_minus_classical_hybrid | retrieved_mean_log1p_count@200 | 7600 | +0.101418 | 0.024856 | [+0.097918, +0.104900] | positive |
+| W11 | logq_minus_uncorrected | ap@12 | 7144 | +0.000099 | 0.028572 | [-0.000986, +0.001128] | includes zero |
+| W11 | logq_minus_uncorrected | ndcg@12 | 7144 | +0.001968 | 0.370176 | [+0.000709, +0.003236] | positive |
+| W11 | logq_minus_uncorrected | candidate_recall@100 | 7144 | +0.030178 | 0.917807 | [+0.026755, +0.033969] | positive |
+| W11 | logq_minus_uncorrected | candidate_recall@200 | 7144 | +0.050754 | 1.062552 | [+0.046195, +0.055848] | positive |
+| W11 | logq_minus_uncorrected | head_recall@100 | 4646 | +0.083018 | 1.413449 | [+0.075817, +0.090573] | positive |
+| W11 | logq_minus_uncorrected | head_recall@200 | 4646 | +0.135400 | 1.542475 | [+0.126005, +0.144508] | positive |
+| W11 | logq_minus_uncorrected | long_tail_recall@100 | 5133 | -0.010201 | -1.000000 | [-0.012697, -0.007863] | negative |
+| W11 | logq_minus_uncorrected | long_tail_recall@200 | 5133 | -0.013810 | -1.000000 | [-0.016677, -0.010970] | negative |
+| W11 | logq_minus_uncorrected | retrieved_head_fraction@200 | 7144 | +0.606874 | 1.543711 | [+0.597083, +0.616519] | positive |
+| W11 | logq_minus_uncorrected | retrieved_mean_log1p_count@200 | 7144 | +2.123776 | 0.728581 | [+2.089582, +2.158026] | positive |
+| W11 | combined_logq_minus_combined_uncorrected | ap@12 | 7144 | +0.000473 | 0.022905 | [+0.000353, +0.000603] | positive |
+| W11 | combined_logq_minus_combined_uncorrected | ndcg@12 | 7144 | +0.001672 | 0.061127 | [+0.001296, +0.002059] | positive |
+| W11 | combined_logq_minus_combined_uncorrected | candidate_recall@100 | 7144 | +0.019267 | 0.258289 | [+0.016904, +0.021743] | positive |
+| W11 | combined_logq_minus_combined_uncorrected | candidate_recall@200 | 7144 | +0.023967 | 0.221768 | [+0.021341, +0.026825] | positive |
+| W11 | combined_logq_minus_combined_uncorrected | head_recall@100 | 4646 | +0.045487 | 0.372751 | [+0.040451, +0.050627] | positive |
+| W11 | combined_logq_minus_combined_uncorrected | head_recall@200 | 4646 | +0.060142 | 0.314041 | [+0.054345, +0.066252] | positive |
+| W11 | combined_logq_minus_combined_uncorrected | long_tail_recall@100 | 5133 | -0.001077 | -0.029796 | [-0.001970, -0.000357] | negative |
+| W11 | combined_logq_minus_combined_uncorrected | long_tail_recall@200 | 5133 | -0.002894 | -0.064488 | [-0.004201, -0.001694] | negative |
+| W11 | combined_logq_minus_combined_uncorrected | retrieved_head_fraction@200 | 7144 | +0.305024 | 0.648023 | [+0.300086, +0.309993] | positive |
+| W11 | combined_logq_minus_combined_uncorrected | retrieved_mean_log1p_count@200 | 7144 | +1.115520 | 0.354494 | [+1.097610, +1.133788] | positive |
+| W11 | combined_logq_minus_classical_hybrid | ap@12 | 7144 | -0.000802 | -0.036615 | [-0.001050, -0.000581] | negative |
+| W11 | combined_logq_minus_classical_hybrid | ndcg@12 | 7144 | -0.002201 | -0.070472 | [-0.002884, -0.001566] | negative |
+| W11 | combined_logq_minus_classical_hybrid | candidate_recall@100 | 7144 | -0.013090 | -0.122393 | [-0.015825, -0.010545] | negative |
+| W11 | combined_logq_minus_classical_hybrid | candidate_recall@200 | 7144 | -0.017287 | -0.115767 | [-0.020024, -0.014542] | negative |
+| W11 | combined_logq_minus_classical_hybrid | head_recall@100 | 4646 | -0.030458 | -0.153844 | [-0.036588, -0.024688] | negative |
+| W11 | combined_logq_minus_classical_hybrid | head_recall@200 | 4646 | -0.038604 | -0.133001 | [-0.045269, -0.032399] | negative |
+| W11 | combined_logq_minus_classical_hybrid | long_tail_recall@100 | 5133 | -0.003362 | -0.087500 | [-0.004884, -0.001986] | negative |
+| W11 | combined_logq_minus_classical_hybrid | long_tail_recall@200 | 5133 | -0.003275 | -0.072363 | [-0.004751, -0.001974] | negative |
+| W11 | combined_logq_minus_classical_hybrid | retrieved_head_fraction@200 | 7144 | +0.018735 | 0.024750 | [+0.017989, +0.019432] | positive |
+| W11 | combined_logq_minus_classical_hybrid | retrieved_mean_log1p_count@200 | 7144 | +0.112398 | 0.027084 | [+0.108723, +0.115992] | positive |
+
+## Interpretation
+
+Overall CR200: uncorrected **0.047596**, corrected **0.090041**, mean absolute delta **+0.042445**. Within-fold interval directions: W9=positive, W10=positive, W11=positive.
+
+Long-tail R200: uncorrected **0.014096**, corrected **0.000000**, mean absolute delta **-0.014096**. Within-fold interval directions: W9=negative, W10=negative, W11=negative.
+
+Head R200: uncorrected **0.094111**, corrected **0.214761**, mean absolute delta **+0.120650**. Within-fold interval directions: W9=positive, W10=positive, W11=positive.
+
+Corrected neural versus strongest classical CR200: 0.090041 versus recent 0.166921; recent popularity remains stronger.
+
+Fixed-budget classical+logQ CR200=0.125894, versus classical hybrid=0.143680. The tested allocator does not improve on classical hybrid.
+
+In an idealized independent-negative classifier, uncorrected batch scores can resemble log(P(item|user)/Q(item)); correcting the choice logits lets underlying scores instead model conditional item likelihood. This is intuition, not an exact theorem for this masked without-replacement objective. Subtracting logQ raises rare-item columns in the *training* choice set. The network must adapt its scores under that objective; this is not a rare-item boost applied at serving. Increased head exposure or reduced tail recall is a possible empirical outcome, not a contradiction of the implementation. Report the whole trade-off instead of claiming success from one metric.
+
+Only one seed, one architecture and one budget are studied. ID-only towers lack event-time behaviour/content and cannot personalize cold users. Slice-relative novelty, catalogue eligibility, masked finite-batch approximation, development checkpoint selection and temporal shift remain limitations. Loss/coverage alone cannot prove recommendation quality. No causal attribution to a particular remaining weakness is established.
+
+## Candidate interface and reproduction
+
+Ignored neural/combined Parquet files contain unique eligible original IDs, final rank, pool score, neural cosine (null for fallback), membership/source flags, source ranks/scores and complete overlapping provenance. Sidecars bind cutoff/history and checkpoint weights. Export is batched. R6 must rebuild its historical training label weeks with their own cutoffs; these evaluation-cutoff artifacts must not flow backwards. No ranking model or labels are added to exports.
+
+```bash
+source .venv/bin/activate
+python scripts/run_logq_ablation.py --verify-only
+python scripts/run_logq_ablation.py --config configs/logq.toml
+python scripts/summarize_logq.py --run outputs/r5/20261214-141351-638791/results.json
+```
+
+Replace the report path with the new run printed by the runner. Run this summarizer after R3/R4 summarizers to preserve the R5 section. No new dependencies or inference-time logQ adjustment.
+
+![Actual R5 training curves](figures/r5/training.png)
+
+![Actual R5 overall/head/tail and exposure comparison](figures/r5/tradeoffs.png)
+
+![Actual retrieved-popularity distributions](figures/r5/popularity.png)
+
+Histogram bins count saved candidate occurrences, joined to their training-only Q counts; no validation frequencies enter the x-axis.
