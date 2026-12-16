@@ -57,8 +57,8 @@ def train_booster(train: pd.DataFrame,valid: pd.DataFrame,method: str,config: di
     if max(train.label_week)>=min(valid.label_week):raise ValueError('Ranker training labels must precede validation week')
     start=time.perf_counter()
     training=prepare_groups(train,columns,informative_only=method=='lambdarank')
-    validation=prepare_groups(valid,columns,informative_only=True)
-    parameters={**config['lightgbm'],'objective':method,'metric':'ndcg','eval_at':[12],
+    validation=prepare_groups(valid[valid.user_known>0],columns,informative_only=True)
+    parameters={**config['lightgbm'],'objective':method,'metric':['ndcg','binary_logloss'] if method=='binary' else 'ndcg','eval_at':[12],
         'seed':config['seed'],'data_random_seed':config['seed'],'feature_fraction_seed':config['seed'],
         'num_threads':config['threads'],'deterministic':True,'force_col_wise':True,'verbosity':-1,'label_gain':[0,1]}
     dtrain=lgb.Dataset(training.X,label=training.y,group=training.groups,feature_name=list(columns),free_raw_data=True)
@@ -68,6 +68,7 @@ def train_booster(train: pd.DataFrame,valid: pd.DataFrame,method: str,config: di
         callbacks=[lgb.record_evaluation(curves),lgb.early_stopping(config['early_stopping_rounds'],first_metric_only=True,verbose=False)])
     info={'method':method,'parameters':parameters,'training_all':group_statistics(train),'training_used':group_statistics(training.frame),
         'validation_all':group_statistics(valid),'validation_used':group_statistics(validation.frame),
+        'validation_scope':'returning customers with mixed candidate relevance; native NDCG differs from full-truth R2',
         'best_iteration':booster.best_iteration,'curves':curves,'train_seconds':time.perf_counter()-start,
         'importance':{'split':dict(zip(columns,booster.feature_importance('split').tolist())),
                       'gain':dict(zip(columns,booster.feature_importance('gain').tolist()))}}
@@ -109,7 +110,7 @@ class RankerArtifact:
             raise ValueError('Ranker artifact cannot flow backwards across cutoffs')
         if lineage_settings(lineage)!=self.metadata['settings']:raise ValueError('Prediction feature/retrieval settings differ')
         X=feature_matrix(frame,tuple(self.metadata['model_features']))
-        values=np.asarray(self.model.predict(X,num_threads=1),dtype=np.float64)
+        values=np.asarray(self.model.predict(X,num_threads=self.metadata['fit']['parameters']['num_threads']),dtype=np.float64)
         if values.shape!=(len(frame),) or not np.isfinite(values).all():raise ValueError('Invalid ranking scores')
         return values
 

@@ -154,3 +154,37 @@ def test_cpu_lightgbm_artifacts_schema_and_shap(tmp_path,source_factory):
     context=Context();context.lineage=lineage
     pipeline=TwoStageRecommender(context,RankerArtifact(tmp_path/'lambdarank'))
     assert all(set(v)<={item(1),item(2)} for v in pipeline.recommend([user(1),user(3)]).values())
+
+
+def test_oracle_map_and_recall_ceilings_are_distinct(source_factory):
+    source=source_factory([(8,1,1,.1),(8,1,2,.2),*[(9,1,a,.1) for a in range(1,21)]])
+    inputs=build_dataset(9,source=source,subset=False)
+    frame=HistoricalFeatures(inputs,config()).transform(raw_candidates([(user(1),item(1)),(user(1),item(2))]))
+    truth=load_ground_truth(9,source=source,subset=False)
+    stats=dataset_statistics(attach_relevance(frame,inputs,truth),truth)
+    assert stats['oracle_map@12']==pytest.approx(2/12)
+    assert stats['oracle_recall@12']==pytest.approx(2/20)
+
+
+def test_complete_fold_experiment_smoke(tmp_path,source_factory,monkeypatch):
+    import hashlib
+    monkeypatch.syspath_prepend(str(Path('scripts').resolve()))
+    import train_ranker as runner
+    frames,source=make_features([7,8,9],source_factory);cfg=config();cfg['ablation_week']=11;cfg['shap_rows']=4
+    for week,frame in zip((7,8,9),frames):
+        labels=load_ground_truth(week,source=source,subset=False)
+        frame=frame[frame.customer_id.isin(labels.customers)]
+        folder=tmp_path/f'W{week}';folder.mkdir();frame.to_parquet(folder/'pairs.parquet');(folder/'_SUCCESS').touch()
+        lineage={'identity':{'label_week':week,'subset':False},'feature_config_sha256':'smoke','classical_config':{}}
+        meta={'label_week':week,'feature_columns':list(FEATURES),'lineage':lineage,'statistics':dataset_statistics(frame,labels),
+            'label_sha256':hashlib.sha256(pd.util.hash_pandas_object(labels.purchases,index=False).values.tobytes()).hexdigest(),
+            'feature_generation_seconds':0.,'retrieval_fit_seconds':0.}
+        (folder/'metadata.json').write_text(json.dumps(meta))
+    monkeypatch.setattr(runner,'build_dataset',lambda week,**kwargs:build_dataset(week,source=source,subset=False))
+    monkeypatch.setattr(runner,'load_ground_truth',lambda week,**kwargs:load_ground_truth(week,source=source,subset=False))
+    report=runner.run_fold(tmp_path,9,cfg)
+    assert set(report['methods'])=={'retrieval','heuristic','binary','lambdarank'}
+    recalls=[m['aggregate']['candidate_recall@200'] for m in report['methods'].values()]
+    assert len(set(recalls))==1
+    assert report['methods']['lambdarank']['fit']['validation_used']['groups']==1
+    assert (tmp_path/'ranking/W9/lambdarank/shap-summary.json').is_file()
