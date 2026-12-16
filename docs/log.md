@@ -59381,3 +59381,786 @@ Measured results:
 ```
 
 Decision: Freeze repeat recency with total-popularity fallback using development only; committed clean code/config, commit-bound verification and prediction artifact required before once-only W12 access.
+
+## R7 consolidated public report — 2026-12-17T03:39:37+05:30
+
+Command: `python scripts/report_experiments.py --run outputs/r7/20261217-032628-402500/results.json --final outputs/final-W12/results.json`
+
+Python 3.12.15 / Darwin arm64
+
+Configuration and versions:
+
+```json
+{
+  "config": {
+    "prepared_dir": "data/processed/r1",
+    "output_dir": "outputs/r7",
+    "classical_report": "outputs/r3/20261210-014303-665715/results.json",
+    "full_classical_report": "outputs/r3/20261210-143656-108496/results.json",
+    "logq_run": "outputs/r5/20261214-141351-638791",
+    "rank_data_run": "outputs/r6/20261216-183540-118056",
+    "classical_config": "configs/baselines.toml",
+    "profile": "A",
+    "seed": 42,
+    "threads": 4,
+    "bootstrap_iterations": 2000,
+    "confidence": 0.95,
+    "head_fraction": 0.1
+  },
+  "versions": {
+    "pandas": "3.1.2",
+    "numpy": "2.5.5",
+    "pyarrow": "26.0.1",
+    "matplotlib": "3.10.8"
+  }
+}
+```
+
+Measured results:
+
+```json
+{
+  "selected_method": "repeat",
+  "mean_map": {
+    "recent": 0.00655617907903015,
+    "decayed": 0.006635542956538485,
+    "repeat": 0.021296145577645264,
+    "cosine": 0.007146070188998036,
+    "cooccurrence": 0.01109226604887712,
+    "hybrid": 0.02037666992653595,
+    "neural_uncorrected": 0.0033019430896509775,
+    "combined_uncorrected": 0.01912727735479078,
+    "neural_logq": 0.004082212205797469,
+    "combined_logq": 0.01954180615863174,
+    "heuristic": 0.012220355445543979,
+    "binary": 0.01299655544916496,
+    "lambdarank": 0.007964874339346438,
+    "binary_without_retrieval": 0.012013354428885877,
+    "lambdarank_without_retrieval": 0.008113326008839506,
+    "binary_without_popularity_recency": 0.012449268993641684,
+    "lambdarank_without_popularity_recency": 0.01162684193986172,
+    "binary_without_repeat": 0.009763907121609563,
+    "lambdarank_without_repeat": 0.005566019285304746,
+    "binary_without_compatibility": 0.012610320907878099,
+    "lambdarank_without_compatibility": 0.005376860083928638
+  },
+  "full_repeat_minus_hybrid": {
+    "9": {
+      "ap@12": {
+        "users": 80253,
+        "baseline_mean": 0.01878347822841415,
+        "new_mean": 0.019048494911880796,
+        "absolute_improvement": 0.00026501668346664447,
+        "relative_improvement": 0.014109031364901752,
+        "lower": -1.6840051220358665e-05,
+        "upper": 0.0005604871063614356,
+        "confidence": 0.95,
+        "iterations": 2000,
+        "seed": 42
+      }
+    },
+    "10": {
+      "ap@12": {
+        "users": 75822,
+        "baseline_mean": 0.021969836629669906,
+        "new_mean": 0.0222934090352107,
+        "absolute_improvement": 0.00032357240554079246,
+        "relative_improvement": 0.014728029661532084,
+        "lower": 5.7949107409420656e-05,
+        "upper": 0.0005936954038578689,
+        "confidence": 0.95,
+        "iterations": 2000,
+        "seed": 42
+      }
+    },
+    "11": {
+      "ap@12": {
+        "users": 72019,
+        "baseline_mean": 0.023943384303590286,
+        "new_mean": 0.0239588388706441,
+        "absolute_improvement": 1.545456705381282e-05,
+        "relative_improvement": 0.0006454629328025037,
+        "lower": -0.0002959050701683,
+        "upper": 0.0003155091380385913,
+        "confidence": 0.95,
+        "iterations": 2000,
+        "seed": 42
+      }
+    }
+  },
+  "final_included": true
+}
+```
+
+Decision: Development-only selection; separate saved final evaluation if included; no raw IDs in public report.
+
+## R7 committed final verification and historical prediction preparation — 2026-12-17T03:39:37+05:30
+
+Command: `python -`
+
+Python 3.12.15 / Darwin arm64
+
+Configuration and versions:
+
+```json
+{
+  "config": {
+    "format_version": 1,
+    "prepared_dir": "data/processed/r1",
+    "population": {
+      "subset": false,
+      "queries": "all_R1_customer_registry_IDs",
+      "evaluation": "all_W12_purchasers_full_truth"
+    },
+    "retrieval": {
+      "algorithm": "repeat_recency",
+      "candidate_budget": 200,
+      "ranking_k": 12,
+      "repeat_order": [
+        "last_purchase_age_ascending",
+        "count_descending",
+        "article_id_ascending"
+      ],
+      "fallback": "historical_count_descending_article_id_ascending",
+      "quotas": {
+        "repeat": "up_to_200",
+        "fallback": "fill_to_200"
+      }
+    },
+    "embedding": {
+      "enabled": false,
+      "logq": false,
+      "epochs": 0,
+      "checkpoint_selection": "none",
+      "configuration": null
+    },
+    "ranker": {
+      "type": "identity_order",
+      "hyperparameters": {},
+      "training_label_weeks_if_learned": [
+        10,
+        11
+      ],
+      "training_schedule": "none_no_learned_ranker_selected"
+    },
+    "feature_schema": [],
+    "eligibility": "recorded_sale_strictly_before_cutoff_full_history_unknown_index_0",
+    "seed": 42,
+    "metrics": {
+      "ranking_k": 12,
+      "candidate_ks": [
+        100,
+        200
+      ],
+      "head_fraction": 0.1,
+      "bootstrap_iterations": 2000,
+      "confidence": 0.95,
+      "definitions": "R2_full_truth_macro_distinct_articles_original_ranks",
+      "intervals": "within_week_paired_customer_percentile",
+      "comparators": []
+    },
+    "selection": {
+      "development_only": true,
+      "selected_method": "repeat",
+      "subset_mean_MAP12": 0.021296145577645264,
+      "rationale": "Highest audited W9-W11 mean MAP including all retrained ablations; stable simple baseline. Full classical reference corroborates without statistical dominance in every fold.",
+      "development_report": "outputs/r7/20261217-032628-402500/results.json",
+      "development_report_sha256": "eb07fc3d39567406066801f86c979c153358e9709677cfcb25fb6f7d1de2f34e",
+      "development_source_sha256": {
+        "src/recsys/__init__.py": "557002a4eaca7db3e8898a65888d86d165024f7b5d566dfc8a60f5daf5bf2071",
+        "src/recsys/analysis.py": "e67292d80ef7f47be3ad94e0ad8060f5eb89d12462ba1a7c8c529876002a57a7",
+        "src/recsys/baselines.py": "c3e412817ddefb53cfb2c3c0f76a52b4eed01c8ab5de17662041efd4b23eca1b",
+        "src/recsys/candidate_export.py": "1533327ef53c436e4474113aac3956337952f9bda48628eb9169716c7cad2184",
+        "src/recsys/data.py": "7606e7a840a615adec3e330d1b1fcb5bd4f784fca9dcd261174a647c5e93cbb8",
+        "src/recsys/experiments.py": "140ec84bd4b5be7abf43b2d6585687fd8930e8b161ee9441686c0491e2b59c52",
+        "src/recsys/faiss_worker.py": "56c48962e33aa9a42989cbda001afe92ad588f63d67e531b19d42092768283cf",
+        "src/recsys/features.py": "a6fb2c1e99184cd7acc3385909c1447f8563b4e6c4064cdac91f4143d118e393",
+        "src/recsys/folds.py": "958fbd5b55cc4f6087798536290ff2f0c1d9e02163eaa96396cf113bcd945709",
+        "src/recsys/interpretability.py": "0a317ed73aa6c56041e583b797b3d3e35e1b226a463181dcf409c28a38c40134",
+        "src/recsys/metrics.py": "9e2541db4116170da07b3f35b098e81fdf875c02a38e4539481bd3d78ee5ce08",
+        "src/recsys/plots.py": "d96c7ae8d7a4c1e431f57a3e18c99f5e0e847ea18d11bdea7a0c6f07555c0153",
+        "src/recsys/point_in_time.py": "c6594a84868e441a2c87d303e1daa7dfcc8b5540071fe531efc13ac6672009a0",
+        "src/recsys/prepare.py": "44ef7089f5a56c96b0df556038b2a13ce99e9c48d47c129186475c88840f5ff0",
+        "src/recsys/ranking.py": "2c3f4dfaa855f1ed66fb39268ec61236055b6ca575c2697253f9573198c0d957",
+        "src/recsys/retrieval.py": "78114ef14f429f3ffa7489af4b871563751eeb77e04d61d166ac262af8af18ae",
+        "src/recsys/retrieval_analysis.py": "794b0a34233b3b0984c4b8d4d8e0635d9cedbac7594e6cffc68944a1a47a9cb0",
+        "src/recsys/runlog.py": "2dd9793974462bd230ec64562047965ecdbbec59dbb5ba368c5f6e8381c649d2",
+        "src/recsys/sampling.py": "23e89d4933e450797318ca6e2f3a43bfb7a05457e8df6280a4307f94ea47b3c8",
+        "src/recsys/setup_check.py": "1b8065b03d6cb4a00c9e9a1e525eb304b5a096f85a8259e9a154cc63e631923a",
+        "src/recsys/training.py": "0925c0ef01cc0b7eb905d3ac25eb06f10f2b4546236aeff76e56f8de5e10814f",
+        "src/recsys/two_tower.py": "4383a742769633c4c44c499c6329a5b9d6fe9c381d31e21ad242d45e4bc8252d",
+        "scripts/run_experiments.py": "d3d85f056662f2483fb0a4d3cc3069f8feb1d5d23796e33e7aadb820b1aca590"
+      },
+      "full_history_reference": "outputs/r3/20261210-143656-108496/results.json",
+      "full_reference_sha256": "c8c23e2fc2601892142a2652969768177288943d29892eef4863256ebb3b5048",
+      "neural_ranker_exclusion": "All learned alternatives lost development MAP; do not train unused components or use W12 for early stopping."
+    },
+    "commands": {
+      "development": "python scripts/run_experiments.py --config configs/experiments.toml",
+      "verification": "python scripts/final_evaluation.py verify",
+      "final_training_and_predictions": "python scripts/final_evaluation.py prepare",
+      "one_time_evaluation": "python scripts/final_evaluation.py evaluate",
+      "read_only_status": "python scripts/final_evaluation.py status"
+    },
+    "data_manifest_sha256": "7d57fbdfb613431bb6ea0a795aa2b3c9bb6f7c7dffd8da5c0725a439e46a9d1f"
+  },
+  "versions": {
+    "pandas": "3.1.2",
+    "numpy": "2.5.5",
+    "pyarrow": "26.0.1",
+    "matplotlib": "3.10.8"
+  }
+}
+```
+
+Measured results:
+
+```json
+{
+  "verification": {
+    "commit": "e2c4f58192d40f30dbef4e5fa937251df667fd42",
+    "config_sha256": "c8d72cd6176ec15a2a6be9d1dd838123d4066aa4da16ffa9b966258747eb1b76",
+    "passed": true,
+    "checks": [
+      {
+        "command": [
+          "/Users/bhavyapuri15/hm-2stagerecsys/.venv/bin/python",
+          "-m",
+          "pip",
+          "--no-cache-dir",
+          "check"
+        ],
+        "exit_status": 0,
+        "stdout": "No broken requirements found.\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/Users/bhavyapuri15/hm-2stagerecsys/.venv/bin/python",
+          "-m",
+          "pytest",
+          "-q"
+        ],
+        "exit_status": 0,
+        "stdout": "........................................................................ [ 29%]\n........................................................................ [ 59%]\n........................................................................ [ 89%]\n..........................                                               [100%]\n242 passed in 6.40s\n",
+        "stderr": ""
+      }
+    ],
+    "timestamp": "2026-12-16T22:06:08.542103+00:00"
+  },
+  "prediction_manifest": {
+    "format_version": 1,
+    "config_sha256": "c8d72cd6176ec15a2a6be9d1dd838123d4066aa4da16ffa9b966258747eb1b76",
+    "commit": "e2c4f58192d40f30dbef4e5fa937251df667fd42",
+    "verification_sha256": "57d9abafd16a57dd621cc6fa1069d05bb1cb78d54fc9ea8ebe25e0329382b9b9",
+    "data_manifest_sha256": "7d57fbdfb613431bb6ea0a795aa2b3c9bb6f7c7dffd8da5c0725a439e46a9d1f",
+    "history_sha256": "c536188d683407bae3976840e2375b539f74850c70f7db8351b1e2c004cb3112",
+    "queries": 1371980,
+    "personalized_queries": 467943,
+    "eligible_articles": 39828,
+    "hashes": {
+      "personal.parquet": "056a3e0bf7a31f7dc4bf81452d03d3cb25042e2c260fe7213c8d5f9e6099bfbc",
+      "queries.parquet": "ab4ac8c7cfd0f4f7cfc900a73634cb571a31bc15e6453527dc4e64c79bb8aa53",
+      "fallback.json": "ab04a427078e61705b01be95cf8b8e39e9cfa81dd86efca85bc2bdb4264a90ba"
+    },
+    "query_registry_sha256": "d81a144ba2a6a4436b34f9c1cbb768b60a6157b29bd1e2b67c5343f803420d13",
+    "representation": "lossless_repeat_prefix_plus_shared_fallback",
+    "created_at": "2026-12-16T22:06:41.040221+00:00"
+  }
+}
+```
+
+Decision: Verification and complete-registry predictions preceded W12 access; exact frozen commit and all hashes retained. No metadata attributes or outcome-derived query filtering entered prediction construction.
+
+## R7 completed one-time W12 evaluation — 2026-12-17T03:39:37+05:30
+
+Command: `python -`
+
+Python 3.12.15 / Darwin arm64
+
+Configuration and versions:
+
+```json
+{
+  "config": {
+    "format_version": 1,
+    "prepared_dir": "data/processed/r1",
+    "population": {
+      "subset": false,
+      "queries": "all_R1_customer_registry_IDs",
+      "evaluation": "all_W12_purchasers_full_truth"
+    },
+    "retrieval": {
+      "algorithm": "repeat_recency",
+      "candidate_budget": 200,
+      "ranking_k": 12,
+      "repeat_order": [
+        "last_purchase_age_ascending",
+        "count_descending",
+        "article_id_ascending"
+      ],
+      "fallback": "historical_count_descending_article_id_ascending",
+      "quotas": {
+        "repeat": "up_to_200",
+        "fallback": "fill_to_200"
+      }
+    },
+    "embedding": {
+      "enabled": false,
+      "logq": false,
+      "epochs": 0,
+      "checkpoint_selection": "none",
+      "configuration": null
+    },
+    "ranker": {
+      "type": "identity_order",
+      "hyperparameters": {},
+      "training_label_weeks_if_learned": [
+        10,
+        11
+      ],
+      "training_schedule": "none_no_learned_ranker_selected"
+    },
+    "feature_schema": [],
+    "eligibility": "recorded_sale_strictly_before_cutoff_full_history_unknown_index_0",
+    "seed": 42,
+    "metrics": {
+      "ranking_k": 12,
+      "candidate_ks": [
+        100,
+        200
+      ],
+      "head_fraction": 0.1,
+      "bootstrap_iterations": 2000,
+      "confidence": 0.95,
+      "definitions": "R2_full_truth_macro_distinct_articles_original_ranks",
+      "intervals": "within_week_paired_customer_percentile",
+      "comparators": []
+    },
+    "selection": {
+      "development_only": true,
+      "selected_method": "repeat",
+      "subset_mean_MAP12": 0.021296145577645264,
+      "rationale": "Highest audited W9-W11 mean MAP including all retrained ablations; stable simple baseline. Full classical reference corroborates without statistical dominance in every fold.",
+      "development_report": "outputs/r7/20261217-032628-402500/results.json",
+      "development_report_sha256": "eb07fc3d39567406066801f86c979c153358e9709677cfcb25fb6f7d1de2f34e",
+      "development_source_sha256": {
+        "src/recsys/__init__.py": "557002a4eaca7db3e8898a65888d86d165024f7b5d566dfc8a60f5daf5bf2071",
+        "src/recsys/analysis.py": "e67292d80ef7f47be3ad94e0ad8060f5eb89d12462ba1a7c8c529876002a57a7",
+        "src/recsys/baselines.py": "c3e412817ddefb53cfb2c3c0f76a52b4eed01c8ab5de17662041efd4b23eca1b",
+        "src/recsys/candidate_export.py": "1533327ef53c436e4474113aac3956337952f9bda48628eb9169716c7cad2184",
+        "src/recsys/data.py": "7606e7a840a615adec3e330d1b1fcb5bd4f784fca9dcd261174a647c5e93cbb8",
+        "src/recsys/experiments.py": "140ec84bd4b5be7abf43b2d6585687fd8930e8b161ee9441686c0491e2b59c52",
+        "src/recsys/faiss_worker.py": "56c48962e33aa9a42989cbda001afe92ad588f63d67e531b19d42092768283cf",
+        "src/recsys/features.py": "a6fb2c1e99184cd7acc3385909c1447f8563b4e6c4064cdac91f4143d118e393",
+        "src/recsys/folds.py": "958fbd5b55cc4f6087798536290ff2f0c1d9e02163eaa96396cf113bcd945709",
+        "src/recsys/interpretability.py": "0a317ed73aa6c56041e583b797b3d3e35e1b226a463181dcf409c28a38c40134",
+        "src/recsys/metrics.py": "9e2541db4116170da07b3f35b098e81fdf875c02a38e4539481bd3d78ee5ce08",
+        "src/recsys/plots.py": "d96c7ae8d7a4c1e431f57a3e18c99f5e0e847ea18d11bdea7a0c6f07555c0153",
+        "src/recsys/point_in_time.py": "c6594a84868e441a2c87d303e1daa7dfcc8b5540071fe531efc13ac6672009a0",
+        "src/recsys/prepare.py": "44ef7089f5a56c96b0df556038b2a13ce99e9c48d47c129186475c88840f5ff0",
+        "src/recsys/ranking.py": "2c3f4dfaa855f1ed66fb39268ec61236055b6ca575c2697253f9573198c0d957",
+        "src/recsys/retrieval.py": "78114ef14f429f3ffa7489af4b871563751eeb77e04d61d166ac262af8af18ae",
+        "src/recsys/retrieval_analysis.py": "794b0a34233b3b0984c4b8d4d8e0635d9cedbac7594e6cffc68944a1a47a9cb0",
+        "src/recsys/runlog.py": "2dd9793974462bd230ec64562047965ecdbbec59dbb5ba368c5f6e8381c649d2",
+        "src/recsys/sampling.py": "23e89d4933e450797318ca6e2f3a43bfb7a05457e8df6280a4307f94ea47b3c8",
+        "src/recsys/setup_check.py": "1b8065b03d6cb4a00c9e9a1e525eb304b5a096f85a8259e9a154cc63e631923a",
+        "src/recsys/training.py": "0925c0ef01cc0b7eb905d3ac25eb06f10f2b4546236aeff76e56f8de5e10814f",
+        "src/recsys/two_tower.py": "4383a742769633c4c44c499c6329a5b9d6fe9c381d31e21ad242d45e4bc8252d",
+        "scripts/run_experiments.py": "d3d85f056662f2483fb0a4d3cc3069f8feb1d5d23796e33e7aadb820b1aca590"
+      },
+      "full_history_reference": "outputs/r3/20261210-143656-108496/results.json",
+      "full_reference_sha256": "c8c23e2fc2601892142a2652969768177288943d29892eef4863256ebb3b5048",
+      "neural_ranker_exclusion": "All learned alternatives lost development MAP; do not train unused components or use W12 for early stopping."
+    },
+    "commands": {
+      "development": "python scripts/run_experiments.py --config configs/experiments.toml",
+      "verification": "python scripts/final_evaluation.py verify",
+      "final_training_and_predictions": "python scripts/final_evaluation.py prepare",
+      "one_time_evaluation": "python scripts/final_evaluation.py evaluate",
+      "read_only_status": "python scripts/final_evaluation.py status"
+    },
+    "data_manifest_sha256": "7d57fbdfb613431bb6ea0a795aa2b3c9bb6f7c7dffd8da5c0725a439e46a9d1f"
+  },
+  "versions": {
+    "pandas": "3.1.2",
+    "numpy": "2.5.5",
+    "pyarrow": "26.0.1",
+    "matplotlib": "3.10.8"
+  }
+}
+```
+
+Measured results:
+
+```json
+{
+  "evaluation": {
+    "config_sha256": "c8d72cd6176ec15a2a6be9d1dd838123d4066aa4da16ffa9b966258747eb1b76",
+    "commit": "e2c4f58192d40f30dbef4e5fa937251df667fd42",
+    "prediction_manifest_sha256": "0d69794b33b7bc9a1a257ba2c7ec611c93bcc396766c89406cbfc55aa7382bf5",
+    "prediction_hashes": {
+      "personal.parquet": "056a3e0bf7a31f7dc4bf81452d03d3cb25042e2c260fe7213c8d5f9e6099bfbc",
+      "queries.parquet": "ab4ac8c7cfd0f4f7cfc900a73634cb571a31bc15e6453527dc4e64c79bb8aa53",
+      "fallback.json": "ab04a427078e61705b01be95cf8b8e39e9cfa81dd86efca85bc2bdb4264a90ba"
+    },
+    "timestamp": "2026-12-16T22:07:24.271061+00:00",
+    "label_week": 12,
+    "subset": false,
+    "evaluation_users": 68984,
+    "history_sha256": "c536188d683407bae3976840e2375b539f74850c70f7db8351b1e2c004cb3112",
+    "versions": {
+      "numpy": "2.5.5",
+      "pandas": "3.1.2",
+      "pyarrow": "26.0.1",
+      "scipy": "1.18.1"
+    },
+    "metrics": {
+      "aggregate": {
+        "precision@12": 0.008898198616104216,
+        "recall@12": 0.04512983088096231,
+        "dcg@12": 0.060352223027888396,
+        "idcg@12": 1.9811725848923982,
+        "ndcg@12": 0.03380134152322473,
+        "eligibility_recall_ceiling@12": 0.9582431818926926,
+        "candidate_recall@100": 0.1010414296621598,
+        "candidate_recall_ceiling@12|100": 0.10103162571067142,
+        "candidate_recall@200": 0.13422210712734625,
+        "candidate_recall_ceiling@12|200": 0.13421081541668262,
+        "long_tail_recall@12": 0.023628003761840762,
+        "map@12": 0.024009617428302522,
+        "coverage@12": 0.6282514813698905,
+        "evaluated_users": 68984,
+        "excluded_empty_truth_users": 0,
+        "long_tail_users": 43878,
+        "oracle_ap@12": 0.13478111608873816,
+        "oracle_recall@12": 0.13421081541668262,
+        "head_recall@12": 0.0562203676451044,
+        "eligible_target_share": 0.9616650156380193,
+        "repeat_target_share": 0.037478559849178125
+      },
+      "validity": {
+        "recommendations": {
+          "ineligible_positions": 0,
+          "ineligible_users": 0,
+          "ineligible_article_ids": []
+        },
+        "candidates": {
+          "ineligible_positions": 0,
+          "ineligible_users": 0,
+          "ineligible_article_ids": []
+        },
+        "eligible_articles": 39828,
+        "tail_articles": 35845
+      },
+      "segments": {
+        "cold": {
+          "users": 21610,
+          "ap@12": 0.004766629254679044,
+          "recall@12": 0.01665788121028359,
+          "ndcg@12": 0.010038525086192523,
+          "candidate_recall@200": 0.11259871719988401,
+          "oracle_ap@12": 0.11314960439324159,
+          "ap_ci95": {
+            "users": 21610,
+            "baseline_mean": 0.0,
+            "new_mean": 0.004766629254679044,
+            "absolute_improvement": 0.004766629254679044,
+            "relative_improvement": null,
+            "lower": 0.004317438669106561,
+            "upper": 0.005228992286354639,
+            "confidence": 0.95,
+            "iterations": 2000,
+            "seed": 42
+          }
+        },
+        "existing": {
+          "users": 47374,
+          "ap@12": 0.0327874486106389,
+          "recall@12": 0.058117521014439885,
+          "ndcg@12": 0.044640925750950196,
+          "candidate_recall@200": 0.14408577615112428,
+          "oracle_ap@12": 0.14464848991699164,
+          "ap_ci95": {
+            "users": 47374,
+            "baseline_mean": 0.0,
+            "new_mean": 0.0327874486106389,
+            "absolute_improvement": 0.0327874486106389,
+            "relative_improvement": null,
+            "lower": 0.031541392096713784,
+            "upper": 0.034056632544184694,
+            "confidence": 0.95,
+            "iterations": 2000,
+            "seed": 42
+          }
+        },
+        "low": {
+          "users": 20242,
+          "ap@12": 0.03224267067268094,
+          "recall@12": 0.04983621685010075,
+          "ndcg@12": 0.04042758066524622,
+          "candidate_recall@200": 0.14072144736653425,
+          "oracle_ap@12": 0.14098979369827114,
+          "ap_ci95": {
+            "users": 20242,
+            "baseline_mean": 0.0,
+            "new_mean": 0.03224267067268094,
+            "absolute_improvement": 0.03224267067268094,
+            "relative_improvement": null,
+            "lower": 0.03026380941981182,
+            "upper": 0.034297210257214036,
+            "confidence": 0.95,
+            "iterations": 2000,
+            "seed": 42
+          }
+        },
+        "medium": {
+          "users": 21193,
+          "ap@12": 0.03128150731131469,
+          "recall@12": 0.059353230528488954,
+          "ndcg@12": 0.04400472757677156,
+          "candidate_recall@200": 0.1437053384175067,
+          "oracle_ap@12": 0.1441323382730923,
+          "ap_ci95": {
+            "users": 21193,
+            "baseline_mean": 0.0,
+            "new_mean": 0.03128150731131469,
+            "absolute_improvement": 0.03128150731131469,
+            "relative_improvement": null,
+            "lower": 0.029461949711440533,
+            "upper": 0.03307152019091783,
+            "confidence": 0.95,
+            "iterations": 2000,
+            "seed": 42
+          }
+        },
+        "high": {
+          "users": 5939,
+          "ap@12": 0.040018095011838214,
+          "recall@12": 0.08193327571444173,
+          "ndcg@12": 0.061271583964485773,
+          "candidate_recall@200": 0.15691004962245428,
+          "oracle_ap@12": 0.15896034892498942,
+          "ap_ci95": {
+            "users": 5939,
+            "baseline_mean": 0.0,
+            "new_mean": 0.040018095011838214,
+            "absolute_improvement": 0.040018095011838214,
+            "relative_improvement": null,
+            "lower": 0.0365127485658062,
+            "upper": 0.04353493950404926,
+            "confidence": 0.95,
+            "iterations": 2000,
+            "seed": 42
+          }
+        },
+        "repeat_majority": {
+          "users": 2622,
+          "ap@12": 0.4935538975662382,
+          "recall@12": 0.7872904833912902,
+          "ndcg@12": 0.5989263482339173,
+          "candidate_recall@200": 0.8301674690389612,
+          "oracle_ap@12": 0.8303802435381382,
+          "ap_ci95": {
+            "users": 2622,
+            "baseline_mean": 0.0,
+            "new_mean": 0.4935538975662382,
+            "absolute_improvement": 0.4935538975662382,
+            "relative_improvement": null,
+            "lower": 0.48091542265299864,
+            "upper": 0.5068202545341384,
+            "confidence": 0.95,
+            "iterations": 2000,
+            "seed": 42
+          }
+        },
+        "new_majority": {
+          "users": 66362,
+          "ap@12": 0.005457658437891332,
+          "recall@12": 0.01580664546035895,
+          "ndcg@12": 0.011472934187770166,
+          "candidate_recall@200": 0.1067249138701772,
+          "oracle_ap@12": 0.1072976027501961,
+          "ap_ci95": {
+            "users": 66362,
+            "baseline_mean": 0.0,
+            "new_mean": 0.005457658437891332,
+            "absolute_improvement": 0.005457658437891332,
+            "relative_improvement": null,
+            "lower": 0.005206733821000449,
+            "upper": 0.005705356276366692,
+            "confidence": 0.95,
+            "iterations": 2000,
+            "seed": 42
+          }
+        }
+      },
+      "target_partition": {
+        "ineligible": 8678,
+        "not_retrieved": 179679,
+        "ranked_below12": 18005,
+        "top12_hit": 7366
+      },
+      "targets": 213728,
+      "top12_pool_violations": 0,
+      "representative_cases": [
+        {
+          "case": "case1",
+          "selected_for": "ineligible",
+          "activity": "high",
+          "target_articles": 17,
+          "repeat_target_share": 0.0,
+          "ineligible": 15,
+          "not_retrieved": 2,
+          "ranked_below12": 0,
+          "top12_hit": 0
+        },
+        {
+          "case": "case2",
+          "selected_for": "not_retrieved",
+          "activity": "low",
+          "target_articles": 50,
+          "repeat_target_share": 0.0,
+          "ineligible": 0,
+          "not_retrieved": 48,
+          "ranked_below12": 2,
+          "top12_hit": 0
+        },
+        {
+          "case": "case3",
+          "selected_for": "ranked_below12",
+          "activity": "cold",
+          "target_articles": 26,
+          "repeat_target_share": 0.0,
+          "ineligible": 0,
+          "not_retrieved": 17,
+          "ranked_below12": 9,
+          "top12_hit": 0
+        },
+        {
+          "case": "case4",
+          "selected_for": "top12_hit",
+          "activity": "high",
+          "target_articles": 19,
+          "repeat_target_share": 0.8947368421052632,
+          "ineligible": 0,
+          "not_retrieved": 1,
+          "ranked_below12": 7,
+          "top12_hit": 11
+        }
+      ]
+    },
+    "confidence_intervals": {
+      "ap@12": {
+        "users": 68984,
+        "baseline_mean": 0.0,
+        "new_mean": 0.024009617428302522,
+        "absolute_improvement": 0.024009617428302522,
+        "relative_improvement": null,
+        "lower": 0.023140724898403933,
+        "upper": 0.024877494008103754,
+        "confidence": 0.95,
+        "iterations": 2000,
+        "seed": 42
+      },
+      "recall@12": {
+        "users": 68984,
+        "baseline_mean": 0.0,
+        "new_mean": 0.04512983088096231,
+        "absolute_improvement": 0.04512983088096231,
+        "relative_improvement": null,
+        "lower": 0.043853373183099426,
+        "upper": 0.04639986900314344,
+        "confidence": 0.95,
+        "iterations": 2000,
+        "seed": 42
+      },
+      "precision@12": {
+        "users": 68984,
+        "baseline_mean": 0.0,
+        "new_mean": 0.008898198616104216,
+        "absolute_improvement": 0.008898198616104216,
+        "relative_improvement": null,
+        "lower": 0.00866263674668522,
+        "upper": 0.009133760485523211,
+        "confidence": 0.95,
+        "iterations": 2000,
+        "seed": 42
+      },
+      "ndcg@12": {
+        "users": 68984,
+        "baseline_mean": 0.0,
+        "new_mean": 0.03380134152322473,
+        "absolute_improvement": 0.03380134152322473,
+        "relative_improvement": null,
+        "lower": 0.03280739991414959,
+        "upper": 0.03479495866499666,
+        "confidence": 0.95,
+        "iterations": 2000,
+        "seed": 42
+      },
+      "candidate_recall@100": {
+        "users": 68984,
+        "baseline_mean": 0.0,
+        "new_mean": 0.1010414296621598,
+        "absolute_improvement": 0.1010414296621598,
+        "relative_improvement": null,
+        "lower": 0.0992307976163935,
+        "upper": 0.10274761364425403,
+        "confidence": 0.95,
+        "iterations": 2000,
+        "seed": 42
+      },
+      "candidate_recall@200": {
+        "users": 68984,
+        "baseline_mean": 0.0,
+        "new_mean": 0.13422210712734625,
+        "absolute_improvement": 0.13422210712734625,
+        "relative_improvement": null,
+        "lower": 0.13217528004062298,
+        "upper": 0.13613429437888175,
+        "confidence": 0.95,
+        "iterations": 2000,
+        "seed": 42
+      },
+      "long_tail_recall@12": {
+        "users": 43878,
+        "baseline_mean": 0.0,
+        "new_mean": 0.023628003761840762,
+        "absolute_improvement": 0.023628003761840762,
+        "relative_improvement": null,
+        "lower": 0.022359462522741957,
+        "upper": 0.024984457676068505,
+        "confidence": 0.95,
+        "iterations": 2000,
+        "seed": 42
+      },
+      "head_recall@12": {
+        "users": 52468,
+        "baseline_mean": 0.0,
+        "new_mean": 0.05622036764510441,
+        "absolute_improvement": 0.05622036764510441,
+        "relative_improvement": null,
+        "lower": 0.05450221762228885,
+        "upper": 0.05785323842891354,
+        "confidence": 0.95,
+        "iterations": 2000,
+        "seed": 42
+      }
+    },
+    "elapsed_seconds": 26.623249541968107,
+    "selection_status": "Frozen development-selected model; no post-holdout tuning or alternate model comparison"
+  },
+  "ledger": {
+    "config_sha256": "c8d72cd6176ec15a2a6be9d1dd838123d4066aa4da16ffa9b966258747eb1b76",
+    "commit": "e2c4f58192d40f30dbef4e5fa937251df667fd42",
+    "prediction_manifest_sha256": "0d69794b33b7bc9a1a257ba2c7ec611c93bcc396766c89406cbfc55aa7382bf5",
+    "status": "completed",
+    "started_at": "2026-12-16T22:07:06.339041+00:00",
+    "updated_at": "2026-12-16T22:07:24.314218+00:00",
+    "results_sha256": "5bd023fb8a07c8f40bb4d1f5a6e876ebefc7d54133f7b1557ea1a92b1bc899d3"
+  }
+}
+```
+
+Decision: Completed once for the frozen selected repeat/popularity system; no post-holdout tuning, model switch or repeated outcome access. Future reporting reads saved JSON only.

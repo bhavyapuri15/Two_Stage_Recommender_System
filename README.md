@@ -8,8 +8,10 @@ reproducibility, evaluation integrity and explainable engineering.
 **Current milestone: R7.** Audited development comparisons and retrained
 feature ablations select repeat-purchase retrieval with historical-popularity
 fallback. The learned two-stage alternatives remain measured project components.
-See [the experimental report](docs/R7-report.md) for the frozen final-run status.
-Serving remains R8 work.
+The one-time full-history W12 evaluation is complete: MAP@12=0.024010
+(95% customer-bootstrap interval0.023141-0.024877), recall@12=0.045130.
+See [the experimental report](docs/R7-report.md) for the frozen configuration,
+limitations and completed final-run status. Serving remains R8 work.
 See [measured milestone results](docs/results.md), [the public R1 guide](docs/R1-guide.md),
 [the design](docs/design/R1.md) and [the run log](docs/log.md).
 
@@ -475,7 +477,7 @@ W12 purchasers identify the evaluation population only after predictions exist.
 
 An exclusive durable ledger is claimed before any heldout partition read. Existing
 claims, including failures after access, cannot be overwritten by the CLI. Do not
-delete the ledger or repeat the test. Read completed scores from the saved JSON;
+delete the ledger or repeat the test. The final ledger is **completed**. Read completed scores from the saved JSON;
 the ordinary R1/R2/R6 W12 development guards continue to reject access. Only the
 frozen system is scored in this final run. Deployment remains R8 work.
 

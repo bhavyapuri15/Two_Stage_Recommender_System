@@ -245,7 +245,25 @@ The final configuration is a JSON document valid as YAML1.2 in configs/final.yam
 
 All original R1 customer registry IDs are prediction queries before W12 is opened. Metadata attributes are unused. A lossless prefix-plus-common-fallback artifact defines 200 unique eligible predictions per query, including cold users, without duplicating millions of fallback lists. W12 labels only identify evaluation purchasers and truth after predictions are saved. Original R2 developer access guards remain sealed. The separate final evaluator claims an exclusive durable ledger before any heldout file read; completed or failed-after-access runs cannot be repeated or reset. No baseline comparison is admitted in the final run.
 
-W12 has not been evaluated by this report. Development selection and readiness must be committed before the final workflow.
+**Completed one-time full-history W12 evaluation.** This is separate from all development tables.
+
+Frozen code `e2c4f58192d40f30dbef4e5fa937251df667fd42`, configuration SHA256 `c8d72cd6176ec15a2a6be9d1dd838123d4066aa4da16ffa9b966258747eb1b76`, prediction manifest SHA256 `0d69794b33b7bc9a1a257ba2c7ec611c93bcc396766c89406cbfc55aa7382bf5`. Evaluation timestamp `2026-12-16T22:07:24.271061+00:00`, users 68,984. No post-holdout model or feature selection.
+
+| W12 metric | Value | Customer-bootstrap95% interval |
+| --- | ---: | --- |
+| map@12 | 0.024010 | [0.023141, 0.024877] |
+| recall@12 | 0.045130 | [0.043853, 0.046400] |
+| precision@12 | 0.008898 | [0.008663, 0.009134] |
+| ndcg@12 | 0.033801 | [0.032807, 0.034795] |
+| candidate_recall@100 | 0.101041 | [0.099231, 0.102748] |
+| candidate_recall@200 | 0.134222 | [0.132175, 0.136134] |
+| head_recall@12 | 0.056220 | [0.054502, 0.057853] |
+| long_tail_recall@12 | 0.023628 | [0.022359, 0.024984] |
+| coverage@12 | 0.628251 | Descriptive; no interval claimed |
+| oracle_ap@12 | 0.134781 | Descriptive; no interval claimed |
+| oracle_recall@12 | 0.134211 | Descriptive; no interval claimed |
+
+W12 distinct-target error partition: `{'ineligible': 8678, 'not_retrieved': 179679, 'ranked_below12': 18005, 'top12_hit': 7366}`. Final segment summaries and their within-week AP intervals are retained in the actual final result/log. Confidence intervals resample users with the frozen model; they do not cover training variation or future business performance.
 
 ## Reproduction and limitations
 
