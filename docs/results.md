@@ -891,3 +891,225 @@ Replace the report path with the new run printed by the runner. Run this summari
 ![Actual retrieved-popularity distributions](figures/r5/popularity.png)
 
 Histogram bins count saved candidate occurrences, joined to their training-only Q counts; no validation frequencies enter the x-axis.
+
+<!-- R6 measured results -->
+
+# R6 — point-in-time two-stage ranking
+
+Actual artifacts: `outputs/r6/20261216-183540-118056/ranking/results.json`; prepared data: `outputs/r6/20261216-183540-118056`; versions `{'lightgbm': '4.6.0', 'numpy': '2.5.5', 'pandas': '3.1.2', 'pyarrow': '26.0.1'}`. All three sampled development folds completed on CPU. W12 outcomes remain sealed and no final.yaml exists.
+
+## Candidate decision and temporal lineage
+
+Recent popularity profile A has the strongest existing subset candidate recall200 (0.166921), versus classical hybrid0.143680 and corrected neural0.090041. Use the same recent200 pool for every R6 ranker. These numbers motivate the pool; they do not imply its order or learned reranking beats other pools on MAP. No ground-truth articles are inserted.
+
+Separate W7–W11 caches fit graphs, customer/article/pair summaries and fresh logQ neural parameters strictly before each own label week. Fixed two-epoch neural fits never inspect own-week labels or select a checkpoint on those labels. Neural cosine scores all selected candidate pairs; top200 membership is separate. Original IDs/unknown0 and historical eligibility are preserved. Undated static metadata/category/colour preferences are excluded.
+
+| Evaluation | Ranker training label weeks | Validation rows | Cold / returning users |
+| --- | --- | ---: | ---: |
+| W9 | [7, 8] | 1,596,400 | 3,028 / 4,954 |
+| W10 | [8, 9] | 1,520,000 | 2,670 / 4,930 |
+| W11 | [9, 10] | 1,428,800 | 2,351 / 4,793 |
+
+### Dataset statistics and feature schema
+
+| Label week | Users | Candidate pairs | Positive / negative labels | Positive share | No-positive groups | CR ceiling | Oracle AP12 | Float feature count | Frame MiB | Fit / feature seconds |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| W7 | 7,214 | 1,442,800 | 2,866 / 1,439,934 | 0.001986 | 5,298 | 0.116455 | 0.117489 | 45 | 374.26 | 18.72 / 26.50 |
+| W8 | 7,114 | 1,422,800 | 3,060 / 1,419,740 | 0.002151 | 4,943 | 0.139026 | 0.139862 | 45 | 369.07 | 20.35 / 26.56 |
+| W9 | 7,982 | 1,596,400 | 4,012 / 1,592,388 | 0.002513 | 5,173 | 0.172388 | 0.173142 | 45 | 414.11 | 25.98 / 33.02 |
+| W10 | 7,600 | 1,520,000 | 3,805 / 1,516,195 | 0.002503 | 4,929 | 0.171044 | 0.171804 | 45 | 394.29 | 29.22 / 31.90 |
+| W11 | 7,144 | 1,428,800 | 3,420 / 1,425,380 | 0.002394 | 4,805 | 0.157332 | 0.158154 | 45 | 370.63 | 31.56 / 31.54 |
+
+Training cohort follows the R2 label-purchaser population; many have no positive candidate because retrieval misses their purchases. No-positive customers remain in final evaluation. Counts are distinct candidate pairs and binary relevance; non-purchased candidates are offline negatives, not confirmed dislike.
+
+All45 model columns are float32. Original string IDs, uint8 label_week and uint8 label are metadata excluded from X. No standardization, one-hot encoding, metadata vocabulary or implicit ID numerics. Missing retrieval/price/recency values remain NaN; absent historical customer/pair counts are0 with explicit flags. Detailed per-feature null counts, dtypes and memory measurements are automatically logged for every week.
+
+| Feature group | Exact implemented columns |
+| --- | --- |
+| retrieval | `pool_rank`, `pool_score`, `from_recent`, `recent_rank`, `recent_score`, `from_decayed`, `decayed_rank`, `decayed_score`, `from_repeat`, `repeat_rank`, `repeat_score`, `from_cosine`, `cosine_rank`, `cosine_score`, `from_cooccurrence`, `cooccurrence_rank`, `cooccurrence_score`, `from_fallback`, `fallback_rank`, `fallback_score`, `neural_similarity`, `neural_available`, `neural_top200` |
+| customer | `user_count`, `user_unique_articles`, `user_price_mean`, `user_frequency_per_week`, `user_last_days`, `user_recent_short`, `user_recent_long`, `user_known` |
+| article | `item_count`, `item_unique_buyers`, `item_price_mean`, `item_last_days`, `item_recent_short`, `item_recent_long`, `item_decayed_count` |
+| interaction | `pair_count`, `pair_last_days`, `pair_recent_short`, `pair_recent_long`, `pair_seen` |
+| price | `price_difference`, `price_ratio` |
+
+Recent windows use7/28 prior days and a7-day decay half-life. User frequency divides count by available W1-to-cutoff weeks. Price difference/ratio use only historical means; ratio with unknown/zero customer mean is NaN. Many-to-one joins preserve candidate row order/count. Duplicate pairs, ineligible items, schema drift and leaked target/ID feature names fail validation.
+
+## Equal-pool model comparison
+
+Unweighted W9–W11 means; same users and recent200 candidates for all methods. Cold users follow the same existing popularity order. Binary fits all training rows; LambdaRank drops no-positive/all-positive/singleton groups because they have no ranking pairs. Native early stopping uses returning mixed-relevance validation groups only. Thus this is an objective-appropriate benchmark, not a causal isolation of loss alone.
+
+| Method | map@12 | precision@12 | recall@12 | ndcg@12 | coverage@12 | head_recall@12 | long_tail_recall@12 | candidate_recall@100 | candidate_recall@200 | oracle_ap@12 | oracle_recall@12 | map_fraction_of_oracle |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| retrieval | 0.006556 | 0.004901 | 0.021074 | 0.012677 | 0.000539 | 0.050646 | 0.000000 | 0.103665 | 0.166921 | 0.167700 | 0.166921 | 0.039052 |
+| heuristic | 0.012220 | 0.006070 | 0.027097 | 0.019437 | 0.008972 | 0.062308 | 0.001239 | 0.103665 | 0.166921 | 0.167700 | 0.166921 | 0.072874 |
+| binary | 0.012997 | 0.006828 | 0.030758 | 0.021216 | 0.008988 | 0.069458 | 0.002085 | 0.103665 | 0.166921 | 0.167700 | 0.166921 | 0.077536 |
+| lambdarank | 0.007965 | 0.004861 | 0.021158 | 0.013939 | 0.006823 | 0.048460 | 0.000875 | 0.103665 | 0.166921 | 0.167700 | 0.166921 | 0.047213 |
+
+**Selected R6 method on this pool: binary**, by highest mean end-to-end MAP12=0.012997. This selection is development-only.
+
+Oracle AP12=min(12,relevant candidates)/min(12,full truth size); oracle recall12=min(12,relevant candidates)/full truth size. They differ for customers with more than12 true articles. Reported map_fraction_of_oracle is the mean of within-fold ratios of macro MAP to macro oracle AP; it is not the mean of per-user normalized AP. The oracle only reorders existing candidates for a diagnostic and never enters actual predictions.
+
+| Week | Method | MAP12 | R12 | NDCG12 | Head R12 | Tail R12 | Predict / rank seconds | Best iteration | Cold / returning AP12 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| W9 | retrieval | 0.006904 | 0.023382 | 0.013509 | 0.055219 | 0.000000 | 0.001 / 0.306 | - | 0.006874 / 0.006922 |
+| W9 | heuristic | 0.012519 | 0.029088 | 0.020095 | 0.066773 | 0.001425 | 0.012 / 0.406 | - | 0.006874 / 0.015968 |
+| W9 | binary | 0.013537 | 0.032443 | 0.022051 | 0.073646 | 0.003480 | 0.297 / 0.394 | 11 | 0.006874 / 0.017609 |
+| W9 | lambdarank | 0.011829 | 0.026252 | 0.018661 | 0.059308 | 0.001832 | 0.423 / 0.392 | 41 | 0.006874 / 0.014857 |
+| W10 | retrieval | 0.006824 | 0.020945 | 0.013088 | 0.054511 | 0.000000 | 0.001 / 0.261 | - | 0.005773 / 0.007394 |
+| W10 | heuristic | 0.012603 | 0.026980 | 0.019787 | 0.065268 | 0.001112 | 0.009 / 0.396 | - | 0.005773 / 0.016301 |
+| W10 | binary | 0.012961 | 0.030779 | 0.021129 | 0.072190 | 0.001597 | 0.158 / 0.340 | 6 | 0.005773 / 0.016854 |
+| W10 | lambdarank | 0.005915 | 0.018547 | 0.011550 | 0.046822 | 0.000118 | 0.265 / 0.409 | 10 | 0.005773 / 0.005992 |
+| W11 | retrieval | 0.005940 | 0.018895 | 0.011435 | 0.042209 | 0.000000 | 0.000 / 0.232 | - | 0.006047 / 0.005888 |
+| W11 | heuristic | 0.011540 | 0.025224 | 0.018430 | 0.054884 | 0.001179 | 0.007 / 0.306 | - | 0.006047 / 0.014234 |
+| W11 | binary | 0.012492 | 0.029053 | 0.020467 | 0.062537 | 0.001179 | 0.316 / 0.418 | 33 | 0.006047 / 0.015653 |
+| W11 | lambdarank | 0.006151 | 0.018674 | 0.011605 | 0.039250 | 0.000675 | 0.221 / 0.357 | 4 | 0.006047 / 0.006202 |
+
+### Fitting and query groups
+
+| Week | Objective | Train label weeks | All rows / groups | Used rows / groups | Validation used groups | Training seconds | Peak process GiB |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| W9 | binary | [7, 8] | 2,865,600 / 14,328 | 2,865,600 / 14,328 | 1,748 | 5.05 | 2.817 |
+| W9 | lambdarank | [7, 8] | 2,865,600 / 14,328 | 817,400 / 4,087 | 1,748 | 3.23 | 2.817 |
+| W10 | binary | [8, 9] | 3,019,200 / 15,096 | 3,019,200 / 15,096 | 1,723 | 4.58 | 2.854 |
+| W10 | lambdarank | [8, 9] | 3,019,200 / 15,096 | 996,000 / 4,980 | 1,723 | 3.95 | 2.854 |
+| W11 | binary | [9, 10] | 3,116,400 / 15,582 | 3,116,400 / 15,582 | 1,563 | 8.12 | 2.967 |
+| W11 | lambdarank | [9, 10] | 3,116,400 / 15,582 | 1,096,000 / 5,480 | 1,563 | 2.05 | 2.967 |
+
+Queries are contiguous (customer,label_week) groups sorted by week/customer/article. Sum(group sizes)=rows; the same customer in two weeks is two queries. Binary uses pointwise gradients; LambdaRank compares mixed-relevance articles within a query with NDCG-weighted swap gradients. No class weighting or negative downsampling. Max120 rounds, lr0.05,15 leaves/depth6,min leaf100,feature_fraction0.85,L2=1,max_bin63,truncation15,seed42/threads4.
+
+Early stopping monitors native NDCG12 with patience15; binary also logs logloss. Native metrics are candidate-only and use a restricted validation cohort; they are not the final R2 metrics. Binary native training NDCG includes zero-positive groups, so do not interpret it as full-truth quality or compare it directly with LambdaRank training NDCG. Final method selection uses R2 MAP on all users. Runtime is local; RSS is a whole-process high-water mark.
+
+### Paired within-fold uncertainty
+
+2000 paired customer bootstrap draws, seed42,95% percentile intervals. Head/tail comparisons use only identical nonempty segment-truth users. No repeated-user cross-fold pooling or adjustment for checkpoint/method selection, multiple comparisons or training-seed variation.
+
+| Week | Comparison | Metric | Absolute delta | Relative delta | 95% interval |
+| --- | --- | --- | ---: | ---: | --- |
+| W9 | heuristic_minus_retrieval | ap@12 | +0.005615 | 0.813225 | [+0.004270, +0.007072] |
+| W9 | heuristic_minus_retrieval | recall@12 | +0.005706 | 0.244023 | [+0.004309, +0.007211] |
+| W9 | heuristic_minus_retrieval | ndcg@12 | +0.006586 | 0.487493 | [+0.005123, +0.008141] |
+| W9 | heuristic_minus_retrieval | head_recall@12 | +0.011554 | 0.209242 | [+0.008845, +0.014483] |
+| W9 | heuristic_minus_retrieval | long_tail_recall@12 | +0.001425 | undefined | [+0.000634, +0.002344] |
+| W9 | binary_minus_retrieval | ap@12 | +0.006633 | 0.960691 | [+0.005019, +0.008298] |
+| W9 | binary_minus_retrieval | recall@12 | +0.009061 | 0.387512 | [+0.006616, +0.011432] |
+| W9 | binary_minus_retrieval | ndcg@12 | +0.008542 | 0.632317 | [+0.006671, +0.010415] |
+| W9 | binary_minus_retrieval | head_recall@12 | +0.018427 | 0.333711 | [+0.013590, +0.023595] |
+| W9 | binary_minus_retrieval | long_tail_recall@12 | +0.003480 | undefined | [+0.002282, +0.004841] |
+| W9 | lambdarank_minus_retrieval | ap@12 | +0.004925 | 0.713301 | [+0.003409, +0.006566] |
+| W9 | lambdarank_minus_retrieval | recall@12 | +0.002870 | 0.122748 | [+0.000663, +0.005038] |
+| W9 | lambdarank_minus_retrieval | ndcg@12 | +0.005152 | 0.381367 | [+0.003408, +0.006954] |
+| W9 | lambdarank_minus_retrieval | head_recall@12 | +0.004089 | 0.074050 | [-0.000394, +0.008796] |
+| W9 | lambdarank_minus_retrieval | long_tail_recall@12 | +0.001832 | undefined | [+0.001005, +0.002775] |
+| W9 | lambdarank_minus_binary | ap@12 | -0.001708 | -0.126175 | [-0.002689, -0.000772] |
+| W9 | lambdarank_minus_binary | recall@12 | -0.006191 | -0.190819 | [-0.007934, -0.004576] |
+| W9 | lambdarank_minus_binary | ndcg@12 | -0.003390 | -0.153739 | [-0.004462, -0.002350] |
+| W9 | lambdarank_minus_binary | head_recall@12 | -0.014338 | -0.194691 | [-0.018346, -0.010313] |
+| W9 | lambdarank_minus_binary | long_tail_recall@12 | -0.001648 | -0.473535 | [-0.002649, -0.000776] |
+| W9 | binary_minus_heuristic | ap@12 | +0.001018 | 0.081328 | [-0.000026, +0.002019] |
+| W9 | binary_minus_heuristic | recall@12 | +0.003355 | 0.115343 | [+0.001374, +0.005296] |
+| W9 | binary_minus_heuristic | ndcg@12 | +0.001956 | 0.097361 | [+0.000773, +0.003225] |
+| W9 | binary_minus_heuristic | head_recall@12 | +0.006873 | 0.102931 | [+0.002953, +0.010861] |
+| W9 | binary_minus_heuristic | long_tail_recall@12 | +0.002055 | 1.441378 | [+0.001169, +0.003067] |
+| W10 | heuristic_minus_retrieval | ap@12 | +0.005778 | 0.846727 | [+0.004320, +0.007366] |
+| W10 | heuristic_minus_retrieval | recall@12 | +0.006035 | 0.288149 | [+0.004553, +0.007668] |
+| W10 | heuristic_minus_retrieval | ndcg@12 | +0.006700 | 0.511898 | [+0.005218, +0.008325] |
+| W10 | heuristic_minus_retrieval | head_recall@12 | +0.010757 | 0.197342 | [+0.007869, +0.013723] |
+| W10 | heuristic_minus_retrieval | long_tail_recall@12 | +0.001112 | undefined | [+0.000434, +0.001966] |
+| W10 | binary_minus_retrieval | ap@12 | +0.006137 | 0.899263 | [+0.004332, +0.008007] |
+| W10 | binary_minus_retrieval | recall@12 | +0.009834 | 0.469506 | [+0.007429, +0.012331] |
+| W10 | binary_minus_retrieval | ndcg@12 | +0.008041 | 0.614397 | [+0.006106, +0.010041] |
+| W10 | binary_minus_retrieval | head_recall@12 | +0.017679 | 0.324328 | [+0.012604, +0.022780] |
+| W10 | binary_minus_retrieval | long_tail_recall@12 | +0.001597 | undefined | [+0.000795, +0.002621] |
+| W10 | lambdarank_minus_retrieval | ap@12 | -0.000909 | -0.133215 | [-0.002142, +0.000299] |
+| W10 | lambdarank_minus_retrieval | recall@12 | -0.002398 | -0.114484 | [-0.004570, -0.000093] |
+| W10 | lambdarank_minus_retrieval | ndcg@12 | -0.001538 | -0.117504 | [-0.003107, -0.000017] |
+| W10 | lambdarank_minus_retrieval | head_recall@12 | -0.007688 | -0.141044 | [-0.012757, -0.002242] |
+| W10 | lambdarank_minus_retrieval | long_tail_recall@12 | +0.000118 | undefined | [+0.000000, +0.000294] |
+| W10 | lambdarank_minus_binary | ap@12 | -0.007046 | -0.543620 | [-0.008769, -0.005389] |
+| W10 | lambdarank_minus_binary | recall@12 | -0.012232 | -0.397405 | [-0.014778, -0.009696] |
+| W10 | lambdarank_minus_binary | ndcg@12 | -0.009579 | -0.453359 | [-0.011555, -0.007719] |
+| W10 | lambdarank_minus_binary | head_recall@12 | -0.025368 | -0.351402 | [-0.031134, -0.019895] |
+| W10 | lambdarank_minus_binary | long_tail_recall@12 | -0.001480 | -0.926267 | [-0.002503, -0.000670] |
+| W10 | binary_minus_heuristic | ap@12 | +0.000359 | 0.028448 | [-0.000656, +0.001352] |
+| W10 | binary_minus_heuristic | recall@12 | +0.003798 | 0.140789 | [+0.001969, +0.005599] |
+| W10 | binary_minus_heuristic | ndcg@12 | +0.001341 | 0.067795 | [+0.000192, +0.002487] |
+| W10 | binary_minus_heuristic | head_recall@12 | +0.006922 | 0.106057 | [+0.002706, +0.010994] |
+| W10 | binary_minus_heuristic | long_tail_recall@12 | +0.000486 | 0.437086 | [+0.000088, +0.001060] |
+| W11 | heuristic_minus_retrieval | ap@12 | +0.005600 | 0.942672 | [+0.004186, +0.007064] |
+| W11 | heuristic_minus_retrieval | recall@12 | +0.006329 | 0.334937 | [+0.004727, +0.008022] |
+| W11 | heuristic_minus_retrieval | ndcg@12 | +0.006995 | 0.611680 | [+0.005428, +0.008592] |
+| W11 | heuristic_minus_retrieval | head_recall@12 | +0.012675 | 0.300297 | [+0.009647, +0.015647] |
+| W11 | heuristic_minus_retrieval | long_tail_recall@12 | +0.001179 | undefined | [+0.000536, +0.001929] |
+| W11 | binary_minus_retrieval | ap@12 | +0.006552 | 1.102931 | [+0.004948, +0.008121] |
+| W11 | binary_minus_retrieval | recall@12 | +0.010158 | 0.537575 | [+0.007865, +0.012317] |
+| W11 | binary_minus_retrieval | ndcg@12 | +0.009032 | 0.789797 | [+0.007200, +0.010771] |
+| W11 | binary_minus_retrieval | head_recall@12 | +0.020327 | 0.481588 | [+0.016007, +0.024519] |
+| W11 | binary_minus_retrieval | long_tail_recall@12 | +0.001179 | undefined | [+0.000536, +0.001929] |
+| W11 | lambdarank_minus_retrieval | ap@12 | +0.000211 | 0.035444 | [-0.000708, +0.001105] |
+| W11 | lambdarank_minus_retrieval | recall@12 | -0.000221 | -0.011698 | [-0.002324, +0.001861] |
+| W11 | lambdarank_minus_retrieval | ndcg@12 | +0.000170 | 0.014842 | [-0.001106, +0.001381] |
+| W11 | lambdarank_minus_retrieval | head_recall@12 | -0.002959 | -0.070106 | [-0.007684, +0.001349] |
+| W11 | lambdarank_minus_retrieval | long_tail_recall@12 | +0.000675 | undefined | [+0.000214, +0.001266] |
+| W11 | lambdarank_minus_binary | ap@12 | -0.006341 | -0.507619 | [-0.007938, -0.004714] |
+| W11 | lambdarank_minus_binary | recall@12 | -0.010379 | -0.357233 | [-0.012639, -0.008174] |
+| W11 | lambdarank_minus_binary | ndcg@12 | -0.008862 | -0.432985 | [-0.010675, -0.007000] |
+| W11 | lambdarank_minus_binary | head_recall@12 | -0.023287 | -0.372367 | [-0.028244, -0.018807] |
+| W11 | lambdarank_minus_binary | long_tail_recall@12 | -0.000503 | -0.426997 | [-0.001039, -0.000097] |
+| W11 | binary_minus_heuristic | ap@12 | +0.000952 | 0.082494 | [+0.000052, +0.001932] |
+| W11 | binary_minus_heuristic | recall@12 | +0.003829 | 0.151796 | [+0.002299, +0.005386] |
+| W11 | binary_minus_heuristic | ndcg@12 | +0.002037 | 0.110517 | [+0.000991, +0.003139] |
+| W11 | binary_minus_heuristic | head_recall@12 | +0.007652 | 0.139423 | [+0.004342, +0.011000] |
+| W11 | binary_minus_heuristic | long_tail_recall@12 | +0.000000 | 0.000000 | [+0.000000, +0.000000] |
+
+## Importance, SHAP and the bounded ablation
+
+Split importance counts splits; gain sums objective-specific split improvements. Normalize within each fold/model then average equally across folds. Raw gains from different objectives/iteration counts are not directly comparable. Correlated signals, missingness and feature cardinality affect attribution; none of these measures proves causality.
+
+| Model | Top normalized gain features | Top normalized split features |
+| --- | --- | --- |
+| binary | repeat_score (26.0%), pool_rank (8.6%), cosine_score (7.9%), pair_last_days (7.0%), decayed_rank (6.6%), repeat_rank (6.5%) | item_price_mean (10.5%), pool_rank (7.6%), decayed_rank (7.3%), item_count (6.3%), cooccurrence_score (6.1%), user_last_days (5.2%) |
+| lambdarank | pool_score (23.6%), item_price_mean (11.8%), pool_rank (11.5%), fallback_score (9.0%), decayed_rank (8.4%), item_recent_long (5.7%) | item_price_mean (12.5%), pool_score (12.2%), pool_rank (11.0%), decayed_rank (9.0%), fallback_rank (6.7%), fallback_score (6.2%) |
+
+Native TreeSHAP uses a seeded sample of200 returning-customer candidate rows per fold/model, without labels. Frozen booster contributions plus bias are checked against raw predictions; they explain log-odds for binary and uncalibrated ranking scores for LambdaRank, not causal effects. Original IDs/feature values and contributions stay in ignored Parquet, with aggregate summaries only published.
+
+| Week | Method | Explained rows / customers | Maximum raw-score additivity error |
+| --- | --- | ---: | ---: |
+| W9 | binary | 200 / 198 | 3.55e-15 |
+| W9 | lambdarank | 200 / 198 | 4.44e-16 |
+| W10 | binary | 200 / 197 | 1.78e-15 |
+| W10 | lambdarank | 200 / 197 | 1.39e-16 |
+| W11 | binary | 200 / 196 | 4.44e-15 |
+| W11 | lambdarank | 200 / 196 | 9.71e-17 |
+
+W11 local feature-group diagnostic: lambdarank_without_retrieval MAP12=0.008778 versus full LambdaRank=0.006151; delta=+0.002627,95% CI[+0.001204,+0.004076]. Same pool/config, retrieval columns removed. This is a one-fold diagnostic, not a newly selected global feature set or comprehensive R7 study.
+
+## Broader project comparison and interpretation
+
+Existing same-history R3 reference `outputs/r3/20261210-014303-665715/results.json`: repeat MAP12=0.021296, classical hybrid=0.020377, versus selected R6 binary=0.012997. Those references have different candidate pools. They are not controlled ranking-objective comparisons, but must remain practical system benchmarks. The new ranker is not assumed to be the strongest end-to-end project configuration.
+
+Within the common recent200 pool, supervised feature learning improves on retrieval order: selected binary MAP12=0.012997, retrieval=0.006556. LambdaRank mean MAP12=0.007965; inspect its per-fold results and intervals rather than assuming a ranking-aware loss wins. The binary-versus-heuristic intervals qualify how much it gains over a simple repeat feature.
+
+The shared candidate recall200=0.166921 means much label relevance is unretrieved. Mean oracle AP12=0.167700, while the selected model achieves an average within-fold fraction 7.8%. Both retrieval limits and weak ranking of available relevant candidates remain; a label-aware oracle is an upper bound, not a promise that a small model can reach it.
+
+High retrieval-feature gain does not prove future usefulness: the W11 group removal can improve a weak LambdaRank despite those features receiving large training gain. Correlation, pointwise versus pairwise weighting, sparse positives, date shift and limited configuration tuning are plausible contributors, not identified causal explanations. Metadata preferences remain unavailable; price compatibility is the implemented preference proxy.
+
+All no-positive/cold users remain in end-to-end evaluation, scores are tied by original article ID, and outputs remain inside the shared eligible candidate set. Label-shuffle MAP with fixed predictions is logged per method as an association diagnostic, without a forced decline threshold. This milestone is implementation-ready for R7 analysis; do not freeze a purportedly best new model or access W12 merely because a ranker now exists. Keep the stronger classical benchmarks while resolving the development quality choice.
+
+## Reproduce and remaining scope
+
+```bash
+source .venv/bin/activate
+python -m pip check
+python -m pytest -q
+python scripts/prepare_rank_data.py --config configs/ranking.toml
+python scripts/train_ranker.py --data-run outputs/r6/20261216-183540-118056
+python scripts/summarize_ranking.py --run outputs/r6/20261216-183540-118056/ranking/results.json --baseline-report outputs/r3/20261210-014303-665715/results.json
+```
+
+Preparation prints a fresh ignored timestamped directory and refuses to overwrite week tables; replace these paths with that new run. Existing prepared/model artifacts are retained, not overwritten by training. Models store text boosters, ordered schema/settings, temporal training/validation metadata and hashes; inference forbids label columns, schema drift, backwards model use and W12. The TwoStageRecommender accepts explicit query IDs with history-only context and returns top12 unique eligible IDs. No R7 frozen-run gate, final.yaml, W12 evaluation, serving API or remote/GPU claim.
+
+![Measured ranking methods](figures/r6/comparison.png)
+
+![Native learning curves](figures/r6/learning.png)
+
+![Within-model normalized feature importance](figures/r6/importance.png)
