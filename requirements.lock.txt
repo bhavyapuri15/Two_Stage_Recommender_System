@@ -30,6 +30,7 @@ jupytext==1.19.7
 kaggle==2.2.5
 kagglesdk==0.1.39
 kiwisolver==1.5.1
+lightgbm==4.6.0
 markdown-it-py==4.3.0
 MarkupSafe==3.0.4
 matplotlib==3.10.8
