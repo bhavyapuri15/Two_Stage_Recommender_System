@@ -87,17 +87,17 @@ def main():
         '| Week | System | Distinct targets | Ineligible | Eligible absent from200 | Retrieved outside12 | Top12 hits | Top12 items outside200 |','| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |']
     for r in folds:
         for m in ('repeat','hybrid','neural_logq','combined_logq','binary','lambdarank'):
-            s=r['models'][m];d=s['target_partition'];lines.append(f'| W{r["label_week"]} | {m} | {s["targets"]:,} | {d["ineligible"]:,} | {d["not_retrieved"]:,} | {d["ranked_below 12"]:,} | {d["top12_hit"]:,} | {s["top12_pool_violations"]:,} |')
+            s=r['models'][m];d=s['target_partition'];lines.append(f'| W{r["label_week"]} | {m} | {s["targets"]:,} | {d["ineligible"]:,} | {d["not_retrieved"]:,} | {d["ranked_below12"]:,} | {d["top12_hit"]:,} | {s["top12_pool_violations"]:,} |')
     lines+=['','Counts partition distinct customer-article truth pairs, not macro recall. K-specific hybrid top12 hits outside200 are credited as hits and excluded from absent-pool misses; the last column counts all output items outside200 and explains this exception. Repeat and all R6 controlled rankings are closed-pool.','',
         '| Week | Anonymous repeat case | History activity | Targets | Repeat share | Ineligible / absent200 / below 12 / hits | Interpretation |',
         '| --- | --- | --- | ---: | ---: | --- | --- |']
     reasons={'ineligible':'No recorded pre-cutoff sale: historical eligibility prevents recommendation.',
         'not_retrieved':'Eligible purchases outside the pool: repeat-first/fallback retrieval limits discovery.',
-        'ranked_below 12':'Relevant candidates available but ordered below 12: recency/count ordering is imperfect.',
+        'ranked_below12':'Relevant candidates available but ordered below 12: recency/count ordering is imperfect.',
         'top12_hit':'History supports some correct repeats; remaining misses still require separate diagnosis.'}
     for r in folds:
         for c in r['models']['repeat']['representative_cases']:
-            counts=' / '.join(str(c[k]) for k in ('ineligible','not_retrieved','ranked_below 12','top12_hit'))
+            counts=' / '.join(str(c[k]) for k in ('ineligible','not_retrieved','ranked_below12','top12_hit'))
             lines.append(f'| W{r["label_week"]} | {c["case"]} ({c["selected_for"]}) | {c["activity"]} | {c["target_articles"]} | {c["repeat_target_share"]:.2f} | {counts} | {reasons[c["selected_for"]]} |')
     lines+=['','Cases are deterministic examples selected for a failure count, not a representative random sample. No raw customer identifiers or reversible hashes are published. Likely explanations are descriptive, not identified causes.','',
         '## Costs and final development selection','',
@@ -148,7 +148,7 @@ def main():
         ax.barh(names,values);ax.set(title=method,xlabel='Mean development MAP@12')
     fig.savefig(figures/'ablations.png',dpi=160);plt.close(fig)
     fig,ax=plt.subplots(figsize=(8,3.5),layout='constrained');bottom=np.zeros(3)
-    for key in ('ineligible','not_retrieved','ranked_below 12','top12_hit'):
+    for key in ('ineligible','not_retrieved','ranked_below12','top12_hit'):
         vals=np.array([r['models']['repeat']['target_partition'][key]/r['models']['repeat']['targets'] for r in folds])
         ax.bar(['W9','W10','W11'],vals,bottom=bottom,label=key);bottom+=vals
     ax.set(ylabel='Share of distinct target pairs',title='Repeat system: exhaustive failure partition');ax.legend(bbox_to_anchor=(1.01,1))

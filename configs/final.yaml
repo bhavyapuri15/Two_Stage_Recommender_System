@@ -1,0 +1,100 @@
+{
+  "format_version": 1,
+  "prepared_dir": "data/processed/r1",
+  "population": {
+    "subset": false,
+    "queries": "all_R1_customer_registry_IDs",
+    "evaluation": "all_W12_purchasers_full_truth"
+  },
+  "retrieval": {
+    "algorithm": "repeat_recency",
+    "candidate_budget": 200,
+    "ranking_k": 12,
+    "repeat_order": [
+      "last_purchase_age_ascending",
+      "count_descending",
+      "article_id_ascending"
+    ],
+    "fallback": "historical_count_descending_article_id_ascending",
+    "quotas": {
+      "repeat": "up_to_200",
+      "fallback": "fill_to_200"
+    }
+  },
+  "embedding": {
+    "enabled": false,
+    "logq": false,
+    "epochs": 0,
+    "checkpoint_selection": "none",
+    "configuration": null
+  },
+  "ranker": {
+    "type": "identity_order",
+    "hyperparameters": {},
+    "training_label_weeks_if_learned": [
+      10,
+      11
+    ],
+    "training_schedule": "none_no_learned_ranker_selected"
+  },
+  "feature_schema": [],
+  "eligibility": "recorded_sale_strictly_before_cutoff_full_history_unknown_index_0",
+  "seed": 42,
+  "metrics": {
+    "ranking_k": 12,
+    "candidate_ks": [
+      100,
+      200
+    ],
+    "head_fraction": 0.1,
+    "bootstrap_iterations": 2000,
+    "confidence": 0.95,
+    "definitions": "R2_full_truth_macro_distinct_articles_original_ranks",
+    "intervals": "within_week_paired_customer_percentile",
+    "comparators": []
+  },
+  "selection": {
+    "development_only": true,
+    "selected_method": "repeat",
+    "subset_mean_MAP12": 0.021296145577645264,
+    "rationale": "Highest audited W9-W11 mean MAP including all retrained ablations; stable simple baseline. Full classical reference corroborates without statistical dominance in every fold.",
+    "development_report": "outputs/r7/20261217-032628-402500/results.json",
+    "development_report_sha256": "eb07fc3d39567406066801f86c979c153358e9709677cfcb25fb6f7d1de2f34e",
+    "development_source_sha256": {
+      "src/recsys/__init__.py": "557002a4eaca7db3e8898a65888d86d165024f7b5d566dfc8a60f5daf5bf2071",
+      "src/recsys/analysis.py": "e67292d80ef7f47be3ad94e0ad8060f5eb89d12462ba1a7c8c529876002a57a7",
+      "src/recsys/baselines.py": "c3e412817ddefb53cfb2c3c0f76a52b4eed01c8ab5de17662041efd4b23eca1b",
+      "src/recsys/candidate_export.py": "1533327ef53c436e4474113aac3956337952f9bda48628eb9169716c7cad2184",
+      "src/recsys/data.py": "7606e7a840a615adec3e330d1b1fcb5bd4f784fca9dcd261174a647c5e93cbb8",
+      "src/recsys/experiments.py": "140ec84bd4b5be7abf43b2d6585687fd8930e8b161ee9441686c0491e2b59c52",
+      "src/recsys/faiss_worker.py": "56c48962e33aa9a42989cbda001afe92ad588f63d67e531b19d42092768283cf",
+      "src/recsys/features.py": "a6fb2c1e99184cd7acc3385909c1447f8563b4e6c4064cdac91f4143d118e393",
+      "src/recsys/folds.py": "958fbd5b55cc4f6087798536290ff2f0c1d9e02163eaa96396cf113bcd945709",
+      "src/recsys/interpretability.py": "0a317ed73aa6c56041e583b797b3d3e35e1b226a463181dcf409c28a38c40134",
+      "src/recsys/metrics.py": "9e2541db4116170da07b3f35b098e81fdf875c02a38e4539481bd3d78ee5ce08",
+      "src/recsys/plots.py": "d96c7ae8d7a4c1e431f57a3e18c99f5e0e847ea18d11bdea7a0c6f07555c0153",
+      "src/recsys/point_in_time.py": "c6594a84868e441a2c87d303e1daa7dfcc8b5540071fe531efc13ac6672009a0",
+      "src/recsys/prepare.py": "44ef7089f5a56c96b0df556038b2a13ce99e9c48d47c129186475c88840f5ff0",
+      "src/recsys/ranking.py": "2c3f4dfaa855f1ed66fb39268ec61236055b6ca575c2697253f9573198c0d957",
+      "src/recsys/retrieval.py": "78114ef14f429f3ffa7489af4b871563751eeb77e04d61d166ac262af8af18ae",
+      "src/recsys/retrieval_analysis.py": "794b0a34233b3b0984c4b8d4d8e0635d9cedbac7594e6cffc68944a1a47a9cb0",
+      "src/recsys/runlog.py": "2dd9793974462bd230ec64562047965ecdbbec59dbb5ba368c5f6e8381c649d2",
+      "src/recsys/sampling.py": "23e89d4933e450797318ca6e2f3a43bfb7a05457e8df6280a4307f94ea47b3c8",
+      "src/recsys/setup_check.py": "1b8065b03d6cb4a00c9e9a1e525eb304b5a096f85a8259e9a154cc63e631923a",
+      "src/recsys/training.py": "0925c0ef01cc0b7eb905d3ac25eb06f10f2b4546236aeff76e56f8de5e10814f",
+      "src/recsys/two_tower.py": "4383a742769633c4c44c499c6329a5b9d6fe9c381d31e21ad242d45e4bc8252d",
+      "scripts/run_experiments.py": "d3d85f056662f2483fb0a4d3cc3069f8feb1d5d23796e33e7aadb820b1aca590"
+    },
+    "full_history_reference": "outputs/r3/20261210-143656-108496/results.json",
+    "full_reference_sha256": "c8c23e2fc2601892142a2652969768177288943d29892eef4863256ebb3b5048",
+    "neural_ranker_exclusion": "All learned alternatives lost development MAP; do not train unused components or use W12 for early stopping."
+  },
+  "commands": {
+    "development": "python scripts/run_experiments.py --config configs/experiments.toml",
+    "verification": "python scripts/final_evaluation.py verify",
+    "final_training_and_predictions": "python scripts/final_evaluation.py prepare",
+    "one_time_evaluation": "python scripts/final_evaluation.py evaluate",
+    "read_only_status": "python scripts/final_evaluation.py status"
+  },
+  "data_manifest_sha256": "7d57fbdfb613431bb6ea0a795aa2b3c9bb6f7c7dffd8da5c0725a439e46a9d1f"
+}

@@ -5,9 +5,11 @@ week using the Kaggle H&M Personalized Fashion Recommendations dataset.
 This internship portfolio project prioritises mathematical correctness,
 reproducibility, evaluation integrity and explainable engineering.
 
-**Current milestone: R6.** Historical candidate/feature generation and grouped
-LightGBM pointwise/LambdaRank comparisons complete the two-stage implementation.
-W12 remains sealed. Final evaluation and serving (R7–R8) remain planned.
+**Current milestone: R7.** Audited development comparisons and retrained
+feature ablations select repeat-purchase retrieval with historical-popularity
+fallback. The learned two-stage alternatives remain measured project components.
+See [the experimental report](docs/R7-report.md) for the frozen final-run status.
+Serving remains R8 work.
 See [measured milestone results](docs/results.md), [the public R1 guide](docs/R1-guide.md),
 [the design](docs/design/R1.md) and [the run log](docs/log.md).
 
@@ -202,7 +204,8 @@ were independent. No real recommender performance is claimed by R2 tests.
 
 The final fold can be described with `get_fold(12)`. All dataset/outcome access
 for W12 raises `FinalTestAccessError` before reading the source; R7 must supply
-an explicit frozen-run workflow. No `configs/final.yaml` exists yet.
+the separate R7 frozen-run workflow. Ordinary development access remains sealed;
+`configs/final.yaml` records the committed final choice.
 
 ## R3 classical baselines
 
@@ -433,7 +436,48 @@ Artifacts validate model hashes, ordered feature schema/settings and temporal
 use. Model loading alone does not enable W12. Gain/split importance and native
 TreeSHAP diagnostics are descriptive, not causal evidence. The one-fold feature
 ablation is deliberately limited; comprehensive system analysis and a frozen
-final-test workflow remain R7 work. No final.yaml or serving API exists.
+final-test workflow are documented in R7. No serving API exists.
+
+## R7 experiments and frozen final workflow
+
+Read [the R7 design](docs/design/R7.md) and [experimental report](docs/R7-report.md).
+The report distinguishes subset comparisons, full-history corroboration and final
+holdout results. Thirteen systems are reconstructed with history/population and
+metric checks. Twenty-four retrained removals cover retrieval, popularity/recency,
+repeat and price compatibility for both tree objectives on W9-W11. Paired customer
+intervals are computed within each fold. Error cases use anonymous public aliases.
+
+```bash
+python scripts/run_experiments.py --config configs/experiments.toml
+python scripts/report_experiments.py --run outputs/r7/RUN/results.json
+```
+
+Development mean MAP selects the simpler repeat-first system. The final full-history
+predictor preserves R3 recency/count/article-ID ordering and historical-popularity
+fallback. Unused neural/ranker components are explicitly disabled in final.yaml.
+The W10/W11 point-in-time label contract still applies if a learned ranker is used;
+the chosen identity ordering needs no learned-ranker fit.
+
+The final workflow requires committed code/configuration and a clean tree:
+
+```bash
+python scripts/final_evaluation.py verify
+python scripts/final_evaluation.py prepare
+python scripts/final_evaluation.py evaluate  # one-time access, never repeat/reset
+python scripts/final_evaluation.py status    # safe read-only ledger inspection
+```
+
+Verification binds passing checks to the exact commit/configuration. Preparation
+reads W1-W11 only and predicts all R1 customer registry IDs (attributes unused).
+Compact repeat prefixes plus a shared fallback losslessly define each customer's
+200-list. Predictions, query registry and hashes are saved before outcome access.
+W12 purchasers identify the evaluation population only after predictions exist.
+
+An exclusive durable ledger is claimed before any heldout partition read. Existing
+claims, including failures after access, cannot be overwritten by the CLI. Do not
+delete the ledger or repeat the test. Read completed scores from the saved JSON;
+the ordinary R1/R2/R6 W12 development guards continue to reject access. Only the
+frozen system is scored in this final run. Deployment remains R8 work.
 
 ## Repository layout
 
@@ -463,6 +507,9 @@ final-test workflow remain R7 work. No final.yaml or serving API exists.
 | `src/recsys/ranking.py` / `interpretability.py` | Groups, LightGBM artifacts, Stage2 inference and native TreeSHAP diagnostics |
 | `scripts/prepare_rank_data.py` / `train_ranker.py` / `summarize_ranking.py` | R6 data lineage, controlled experiments and measured reports |
 | `configs/ranking.toml` / `tests/test_ranking.py` | R6 configuration, manual feature/group checks and leakage/integration tests |
+| `src/recsys/experiments.py` / `scripts/run_experiments.py` / `report_experiments.py` | R7 audited comparisons, retrained removals, error analysis and public report |
+| `src/recsys/final_system.py` / `scripts/final_evaluation.py` / `configs/final.yaml` | Frozen inference, commit-bound checks, compact predictions and durable once-only outcome evaluation |
+| `tests/test_experiments.py` / `test_final_evaluation.py` | R7 hand diagnostics, freeze/tamper/ledger checks and synthetic end-to-end final workflow |
 | `scripts/check_setup.py` / `tests/test_setup.py` | R0 environment/header checks retained |
 | `data/raw/` | Original CSVs, ignored |
 | `data/processed/r1/` | Metadata, development, subset and isolated heldout Parquet, ignored |
