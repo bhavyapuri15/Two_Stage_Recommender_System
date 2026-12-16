@@ -1,0 +1,13 @@
+prepared_dir = "data/processed/r1"
+output_dir = "outputs/r7"
+classical_report = "outputs/r3/20261210-014303-665715/results.json"
+full_classical_report = "outputs/r3/20261210-143656-108496/results.json"
+logq_run = "outputs/r5/20261214-141351-638791"
+rank_data_run = "outputs/r6/20261216-183540-118056"
+classical_config = "configs/baselines.toml"
+profile = "A"
+seed = 42
+threads = 4
+bootstrap_iterations = 2000
+confidence = 0.95
+head_fraction = 0.10

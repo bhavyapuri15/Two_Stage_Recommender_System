@@ -132,7 +132,15 @@ def build_dataset(label_week: int, *, root: Path = Path('data/processed/r1'),
     _label_week(label_week)  # Guard before source creation or file access.
     source = source if source is not None else ParquetDevelopmentSource(root)
     history = _read(source, tuple(range(1, label_week)), subset)
-    cutoff = source.calendar.bounds(label_week)[0]
+    return _prediction_inputs(label_week, history, source.calendar, subset)
+
+
+def _prediction_inputs(label_week: int, history: pd.DataFrame, calendar: Calendar,
+                       subset: bool) -> PredictionInputs:
+    """Derive inputs from validated history; authorized R7 also uses this helper."""
+    if not history['week'].lt(label_week).all():
+        raise ValueError('Prediction history reaches its target week')
+    cutoff = calendar.bounds(label_week)[0]
     customers = IDMap(tuple(sorted(history['customer_id'].unique())))
     articles = IDMap(tuple(sorted(history['article_id'].unique())))
     popularity = (history.groupby('article_id', observed=True).size().rename('transactions')
@@ -142,7 +150,7 @@ def build_dataset(label_week: int, *, root: Path = Path('data/processed/r1'),
         .reindex(list(customers.ids)).rename_axis('customer_id').reset_index())
     statistics['days_since_last_purchase'] = (
         pd.Timestamp(cutoff) - pd.to_datetime(statistics['last_purchase'])).dt.days.astype('int64')
-    return PredictionInputs(label_week, cutoff, subset, source.calendar, history, customers,
+    return PredictionInputs(label_week, cutoff, subset, calendar, history, customers,
                             articles, popularity, statistics)
 
 
