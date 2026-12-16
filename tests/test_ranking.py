@@ -17,6 +17,7 @@ from recsys.folds import build_dataset,load_ground_truth,FinalTestAccessError
 from recsys.point_in_time import RetrievalContext,fit_historical_neural,complete_candidates
 from recsys.ranking import prepare_groups,validate_groups,rank_predictions,heuristic_scores,train_booster,save_ranker,RankerArtifact,TwoStageRecommender
 from recsys.baselines import Candidate
+from recsys.interpretability import explain_predictions
 
 
 def config():
@@ -143,6 +144,9 @@ def test_cpu_lightgbm_artifacts_schema_and_shap(tmp_path,source_factory):
         np.testing.assert_allclose(booster.predict(feature_matrix(f)),scores)
         contributions=booster.predict(feature_matrix(f),pred_contrib=True)
         np.testing.assert_allclose(contributions.sum(axis=1),booster.predict(feature_matrix(f),raw_score=True),atol=1e-8)
+        explanation=explain_predictions(booster,f,cfg,folder)
+        assert explanation['rows']==4 and explanation['customers']==2 and explanation['maximum_additivity_error']<1e-7
+        assert pd.read_parquet(folder/'shap-sample.parquet').user_known.eq(1).all()
         with pytest.raises(ValueError):loaded.score(valid,lineage)
         with pytest.raises(ValueError):loaded.score(f,{**lineage,'feature_config_sha256':'wrong'})
         earlier={**lineage,'identity':{'label_week':8,'subset':False}}
@@ -188,3 +192,21 @@ def test_complete_fold_experiment_smoke(tmp_path,source_factory,monkeypatch):
     assert len(set(recalls))==1
     assert report['methods']['lambdarank']['fit']['validation_used']['groups']==1
     assert (tmp_path/'ranking/W9/lambdarank/shap-summary.json').is_file()
+
+
+def test_both_objectives_learn_a_controlled_repeat_preference(source_factory):
+    # Preferences persist across weeks; features still exclude each own target week.
+    source=source_factory([(w,u,a,price) for w in range(1,10) for u,a,price in [(1,1,.2),(2,2,.8)]])
+    frames=[]
+    for week in (7,8,9):
+        inputs=build_dataset(week,source=source,subset=False)
+        raw=raw_candidates([(user(u),item(a)) for u in (1,2) for a in (1,2)]);raw['pool_rank']=[1,2]*2
+        frame=HistoricalFeatures(inputs,config()).transform(raw)
+        frames.append(attach_relevance(frame,inputs,load_ground_truth(week,source=source,subset=False)))
+    cfg=config();cfg['lightgbm']['feature_fraction']=1.
+    for method in ('binary','lambdarank'):
+        booster,_=train_booster(pd.concat(frames[:2],ignore_index=True),frames[2],method,cfg)
+        prediction=frames[2].drop(columns='label')
+        scores=booster.predict(feature_matrix(prediction))
+        assert scores[0]>scores[1] and scores[3]>scores[2]
+        assert rank_predictions(prediction,scores,1)=={user(1):[item(1)],user(2):[item(2)]}

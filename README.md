@@ -5,10 +5,9 @@ week using the Kaggle H&M Personalized Fashion Recommendations dataset.
 This internship portfolio project prioritises mathematical correctness,
 reproducibility, evaluation integrity and explainable engineering.
 
-**Current milestone: R5.** Classical baselines, two-tower retrieval and a
-configuration-controlled logQ training correction are implemented with controlled
-development comparisons and leakage checks. W12 remains sealed. Learned ranking,
-final evaluation and serving (R6–R8) remain planned.
+**Current milestone: R6.** Historical candidate/feature generation and grouped
+LightGBM pointwise/LambdaRank comparisons complete the two-stage implementation.
+W12 remains sealed. Final evaluation and serving (R7–R8) remain planned.
 See [measured milestone results](docs/results.md), [the public R1 guide](docs/R1-guide.md),
 [the design](docs/design/R1.md) and [the run log](docs/log.md).
 
@@ -57,8 +56,8 @@ python -m pip freeze --all --exclude-editable > requirements.lock.txt
 | Matplotlib | Labelled static EDA figures |
 | nbformat / nbclient / ipykernel | Reproducible notebook creation and execution |
 
-PyTorch 2.9.1 and FAISS CPU 1.13.2 support R4. LightGBM and FastAPI remain
-deferred to their milestones. The educational notebook adds schema checks, missingness/duplicate diagnostics,
+PyTorch 2.9.1 and FAISS CPU 1.13.2 support neural retrieval; LightGBM 4.6.0
+supports R6 ranking. FastAPI remains deferred to R8. The educational notebook adds schema checks, missingness/duplicate diagnostics,
 outlier inspection, category charts, an article-level correlation heatmap and
 lossless type comparisons, with explanations before each code cell. No diagnostic
 flag removes or imputes observations.
@@ -367,6 +366,75 @@ runner. The R4 notebook remains its separately labelled R4 template. No remote
 GPU result is implied by either workflow. Run the R5 summarizer last if rebuilding
 historical R3/R4 reports.
 
+## R6 historical features and ranking
+
+Read [the R6 design](docs/design/R6.md) and the R6 section of
+[measured results](docs/results.md). Stage1 uses recent-popularity200, the strongest
+existing candidate-recall source. Stage2 compares its original order, a repeat
+heuristic, a LightGBM binary classifier and LambdaRank on exactly those candidates.
+Do not assume the newest model wins: R3 hybrid/repeat use different pools and
+remain stronger external end-to-end benchmarks in the measured run.
+
+```bash
+source .venv/bin/activate
+python -m pip check
+python -m pytest -q
+python scripts/prepare_rank_data.py --config configs/ranking.toml
+python scripts/train_ranker.py --data-run outputs/r6/RUN
+python scripts/summarize_ranking.py --run outputs/r6/RUN/ranking/results.json \
+  --baseline-report outputs/r3/R3_SUBSET_RUN/results.json
+```
+
+Replace RUN with the new timestamp printed by preparation and the R3 report path
+with your selected-profile subset run. Training refuses existing model folders;
+prepare a fresh run to reproduce the whole experiment. All datasets/checkpoints,
+feature tables, boosters and detailed predictions stay under ignored outputs/.
+
+W7–W11 each get their own pre-label-week history, source graphs, fixed-two-epoch
+logQ neural model and45 numeric features. No own-label checkpoint selection is
+used when generating training examples. W9 ranker fits W7/W8 labels; W10 fits
+W8/W9; W11 fits W9/W10. Relevance labels are attached only after prediction-side
+candidates/features exist. No ground-truth item is inserted into a pool.
+
+Features comprise retrieval ranks/scores/presence and neural cosine; historical
+customer counts/recency/mean price; item counts/buyers/decay/mean price; prior pair
+counts/recency; and historical price compatibility. Missing scores/prices/recencies
+remain NaN. Identifiers, label week and labels are not model features. Static
+category/colour/customer snapshots remain excluded because historical availability
+is unverified. Trees need no standardization or one-hot encoding here.
+
+Queries are contiguous (customer,label_week) groups. Binary fits all candidate
+rows; LambdaRank skips groups with no relevance contrast. Native early stopping
+uses returning mixed-relevance validation groups, while final R2 metrics retain
+all users and full truth. Cold customers share the existing popularity order.
+Oracle MAP/recall ceilings reorder only retrieved items diagnostically; they never
+enter inference. Original article IDs break score ties deterministically.
+
+Prediction-only use, with the matching run/config and pre-cutoff inputs:
+
+```python
+from pathlib import Path
+import json, tomllib
+from recsys.folds import build_dataset
+from recsys.point_in_time import RetrievalContext
+from recsys.ranking import RankerArtifact, TwoStageRecommender
+
+run = Path("outputs/r6/RUN")
+config = json.loads((run / "config.json").read_text())
+profile = tomllib.loads(Path(config["classical_config"]).read_text())["profiles"][config["classical_profile"]]
+inputs = build_dataset(9, subset=True)
+context = RetrievalContext(inputs, config, profile, run / "W9/retrieval")
+ranker = RankerArtifact(run / "ranking/W9/binary")
+# Explicit query IDs; the pipeline never reads outcome purchases.
+predictions = TwoStageRecommender(context, ranker).recommend(customer_ids, k=12)
+```
+
+Artifacts validate model hashes, ordered feature schema/settings and temporal
+use. Model loading alone does not enable W12. Gain/split importance and native
+TreeSHAP diagnostics are descriptive, not causal evidence. The one-fold feature
+ablation is deliberately limited; comprehensive system analysis and a frozen
+final-test workflow remain R7 work. No final.yaml or serving API exists.
+
 ## Repository layout
 
 | Path | Role |
@@ -391,6 +459,10 @@ historical R3/R4 reports.
 | `src/recsys/sampling.py` / `retrieval_analysis.py` / `candidate_export.py` | R5 historical Q, head/tail/exposure analysis and source-preserving candidate exports |
 | `configs/logq.toml` / `scripts/run_logq_ablation.py` / `summarize_logq.py` | Controlled correction ablation, audited pairing and measured report |
 | `tests/test_logq.py` | Independent arithmetic, objective parity, canaries, segments and CPU ablation |
+| `src/recsys/features.py` / `point_in_time.py` | R6 historical statistics, fixed-cutoff retrieval and labelled-pair preparation |
+| `src/recsys/ranking.py` / `interpretability.py` | Groups, LightGBM artifacts, Stage2 inference and native TreeSHAP diagnostics |
+| `scripts/prepare_rank_data.py` / `train_ranker.py` / `summarize_ranking.py` | R6 data lineage, controlled experiments and measured reports |
+| `configs/ranking.toml` / `tests/test_ranking.py` | R6 configuration, manual feature/group checks and leakage/integration tests |
 | `scripts/check_setup.py` / `tests/test_setup.py` | R0 environment/header checks retained |
 | `data/raw/` | Original CSVs, ignored |
 | `data/processed/r1/` | Metadata, development, subset and isolated heldout Parquet, ignored |

@@ -21,6 +21,7 @@ from recsys.folds import build_dataset,load_ground_truth,evaluation_population,g
 from recsys.metrics import evaluate_rankings,long_tail_articles,recall_at_k,paired_bootstrap_ci,mean_average_precision_at_k
 from recsys.ranking import train_booster,save_ranker,RankerArtifact,heuristic_scores,rank_predictions,lineage_settings
 from recsys.runlog import log_run
+from recsys.interpretability import explain_predictions
 
 METHODS=('retrieval','heuristic','binary','lambdarank')
 
@@ -104,15 +105,7 @@ def run_fold(run: Path,week: int,config: dict):
             (folder/method/'config.json').write_text(json.dumps(config,indent=2))
             artifact=RankerArtifact(folder/method)
             tick=time.perf_counter();values=artifact.score(prediction_frame,metadata['lineage']);predict_seconds=time.perf_counter()-tick
-            # Native TreeSHAP adds to the raw score, not a probability or causal effect.
-            sample=feature_matrix(prediction_frame.iloc[:config['shap_rows']])
-            contributions=booster.predict(sample,pred_contrib=True,num_threads=config['threads'])
-            raw=booster.predict(sample,raw_score=True,num_threads=config['threads'])
-            if not np.allclose(contributions.sum(axis=1),raw,atol=1e-7):raise AssertionError('SHAP additivity failed')
-            diagnostics={'rows':len(sample),'maximum_additivity_error':float(np.max(np.abs(contributions.sum(axis=1)-raw))),
-                'mean_abs_contribution':dict(zip(FEATURES,np.abs(contributions[:,:-1]).mean(axis=0).tolist()))}
-            (folder/method/'shap-summary.json').write_text(json.dumps(diagnostics,indent=2))
-            pd.DataFrame(contributions,columns=[*FEATURES,'bias']).to_parquet(folder/method/'shap-sample.parquet')
+            explain_predictions(booster,prediction_frame,config,folder/method)
             del booster,artifact;gc.collect()
         else:
             fit=None;tick=time.perf_counter()
