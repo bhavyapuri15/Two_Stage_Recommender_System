@@ -1,0 +1,11 @@
+# Deny-by-default: never send datasets, model bundles, credentials or Git history.
+**
+!Dockerfile
+!.dockerignore
+!requirements-serving.lock.txt
+!pyproject.toml
+!src/
+!src/recsys/
+!src/recsys/*.py
+!configs/
+!configs/serving.toml

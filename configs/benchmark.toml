@@ -1,0 +1,11 @@
+seed = 42
+warmup_requests = 50
+single_requests = 10000
+single_concurrency = 8
+batch_requests = 1000
+batch_concurrency = 4
+batch_size = 32
+k = 12
+query_sample = 256
+known_fraction = 0.75
+startup_timeout_seconds = 60

@@ -1,4 +1,4 @@
-# R0–R6 direct dependencies and build tools; verified on Python 3.12 / macOS arm64.
+# R0–R8 direct dependencies and build tools; verified on Python 3.12 / macOS arm64.
 # Install with: python -m pip install -r requirements.txt -c requirements.lock.txt
 # six is required at runtime by Kaggle 2.2.5 but absent from its metadata.
 numpy==2.5.5
@@ -21,3 +21,9 @@ faiss-cpu==1.13.2
 
 # R6 pointwise boosting and LambdaRank.
 lightgbm==4.6.0
+
+# R8 HTTP serving, validation and API tests.
+fastapi==0.168.1
+pydantic==2.14.4
+uvicorn==0.58.0
+httpx2==2.18.1

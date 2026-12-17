@@ -1,0 +1,2 @@
+# Override this path with HM_ARTIFACT_DIR (e.g. /artifacts in Docker).
+artifact_dir = "outputs/r8/serving-bundle"
