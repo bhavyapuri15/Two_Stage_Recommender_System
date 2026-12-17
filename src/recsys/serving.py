@@ -60,7 +60,7 @@ class RecommendationService:
                 'feature_schema_version','feature_schema','embedding_dimension','training_cutoff_exclusive','counts','source_provenance','files'}
             if set(manifest) != required or manifest['format_version'] != 1:
                 raise ArtifactError('Unsupported serving manifest schema')
-            if manifest['artifact_role'] not in ('frozen_final','synthetic_demo') or manifest['architecture'] != 'repeat_recency_with_popularity_identity_rank':
+            if manifest['artifact_role'] not in ('frozen_final','historical_rebuild','synthetic_demo') or manifest['architecture'] != 'repeat_recency_with_popularity_identity_rank':
                 raise ArtifactError('Unsupported serving model architecture/role')
             if manifest['candidate_budget'] != 200 or manifest['feature_schema_version'] != 'repeat-prefix-v1' or manifest['feature_schema'] != [] or manifest['embedding_dimension'] is not None:
                 raise ArtifactError('Serving feature schema is incompatible')

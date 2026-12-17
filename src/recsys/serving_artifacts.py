@@ -8,7 +8,7 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from recsys.final_system import atomic_json, file_hash, final_history, validate_final_config, validate_prediction_artifact
+from recsys.final_system import atomic_json, file_hash, final_history, validate_final_config, validate_prediction_artifact, RepeatPopularity
 from recsys.serving import FILES, RecommendationService, model_version
 
 
@@ -57,3 +57,26 @@ def export_demo(config_path: Path,destination: Path):
     pq.write_table(prefixes,destination/'personal.parquet')
     atomic_json(destination/'fallback.json',{'articles':article_ids[:200]})
     return publish_manifest(destination,cfg,'synthetic_demo','2020-09-16',{'description':'Synthetic IDs and orders for API demonstration; no H&M model quality claim'})
+
+
+def export_history_rebuild(repo: Path, destination: Path, expected_history_sha256: str):
+    """Reproduce the frozen algorithm without private predictions or final labels.
+
+    New ingestion metadata may differ; exact transaction-history identity may not.
+    This is a separately labelled rebuilt snapshot, not a second test evaluation.
+    """
+    repo,destination=Path(repo),Path(destination)
+    config_path=repo/'configs/final.yaml';cfg=json.loads(config_path.read_text());validate_final_config(cfg)
+    root=repo/cfg['prepared_dir']
+    inputs=final_history(repo,{**cfg,'data_manifest_sha256':file_hash(root/'manifest.json')})
+    history_hash=hashlib.sha256(pd.util.hash_pandas_object(inputs.history,index=False).values.tobytes()).hexdigest()
+    if history_hash!=expected_history_sha256:raise ValueError('Rebuilt history differs from the recorded W1-W11 snapshot')
+    model=RepeatPopularity(inputs)
+    destination.mkdir(parents=True,exist_ok=False)
+    shutil.copyfile(config_path,destination/'config.json')
+    pd.DataFrame({'customer_id':list(model.prefixes),'prefix_articles':list(model.prefixes.values())}).to_parquet(destination/'personal.parquet',index=False)
+    atomic_json(destination/'fallback.json',{'articles':model.fallback})
+    pq.write_table(pa.table({'article_id':pa.array(inputs.eligible_articles,type=pa.string())}),destination/'eligible.parquet')
+    return publish_manifest(destination,cfg,'historical_rebuild',str(inputs.cutoff),
+        {'history_sha256':history_hash,'prepared_manifest_sha256':file_hash(root/'manifest.json'),
+         'config_sha256':file_hash(config_path),'description':'Rebuilt frozen algorithm from exact recorded W1-W11 history; no final outcome access or new evaluation'})

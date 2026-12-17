@@ -56,3 +56,7 @@ credentials.json
 *.npy
 *.npz
 *.faiss
+
+# Personal learning documents are always kept outside this checkout.
+R*_Guide.pdf
+/HM_Recommender_Learning/

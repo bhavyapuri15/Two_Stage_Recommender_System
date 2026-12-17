@@ -59,7 +59,7 @@ class HealthResponse(BaseModel):
 
 class ModelInfo(BaseModel):
     architecture:str
-    artifact_role:Literal['frozen_final','synthetic_demo']
+    artifact_role:Literal['frozen_final','historical_rebuild','synthetic_demo']
     model_version:str
     embedding_dimension:None
     candidate_budget:int

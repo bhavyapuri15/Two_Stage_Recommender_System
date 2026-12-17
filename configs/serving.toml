@@ -1,2 +1,4 @@
 # Override this path with HM_ARTIFACT_DIR (e.g. /artifacts in Docker).
 artifact_dir = "outputs/r8/serving-bundle"
+# Rebuild only this exact authorized W1-W11 history; never reopen W12.
+expected_history_sha256 = "c536188d683407bae3976840e2375b539f74850c70f7db8351b1e2c004cb3112"

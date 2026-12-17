@@ -137,3 +137,24 @@ def test_not_ready_health_and_errors_are_safe(bundle,monkeypatch):
         monkeypatch.setattr(app.state.service,'recommend',lambda *args:1/0)
         response=client.get(f'/recommend/{user(1)}')
         assert response.status_code==500 and response.json()=={'detail':'Recommendation request failed'}
+
+
+def test_explicit_history_rebuild_requires_exact_history_and_reads_no_labels(tmp_path,source_factory,monkeypatch):
+    import hashlib
+    import recsys.serving_artifacts as artifacts
+    from recsys.folds import build_dataset
+    source=source_factory([(1,1,1,.1),(2,2,2,.2),(8,1,2,.3),(12,1,999,99.)])
+    inputs=build_dataset(9,source=source,subset=False)
+    repo=tmp_path/'repo';(repo/'configs').mkdir(parents=True)
+    (repo/'configs/final.yaml').write_bytes(Path('configs/final.yaml').read_bytes())
+    root=repo/'data/processed/r1';root.mkdir(parents=True);(root/'manifest.json').write_text('{}')
+    monkeypatch.setattr(artifacts,'final_history',lambda *args:inputs)
+    wrong=tmp_path/'wrong'
+    with pytest.raises(ValueError,match='history differs'):artifacts.export_history_rebuild(repo,wrong,'0'*64)
+    assert not wrong.exists()
+    expected=hashlib.sha256(__import__('pandas').util.hash_pandas_object(inputs.history,index=False).values.tobytes()).hexdigest()
+    output=tmp_path/'rebuilt';meta=artifacts.export_history_rebuild(repo,output,expected)
+    assert meta['artifact_role']=='historical_rebuild'
+    model=RecommendationService.load(output)
+    assert model.recommend([user(1)],1)[0].article_ids==[item(2)]
+    assert not any(12 in weeks for weeks in source.calls)
