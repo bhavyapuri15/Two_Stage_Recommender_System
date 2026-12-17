@@ -60164,3 +60164,925 @@ Measured results:
 ```
 
 Decision: Completed once for the frozen selected repeat/popularity system; no post-holdout tuning, model switch or repeated outcome access. Future reporting reads saved JSON only.
+
+## R8 serving artifact export — 2026-12-17T17:54:17+05:30
+
+Command: `python scripts/export_serving.py`
+
+Python 3.12.15 / Darwin arm64
+
+Configuration and versions:
+
+```json
+{
+  "config": {
+    "demo": false,
+    "output": "/Users/bhavyapuri15/hm-2stagerecsys/outputs/r8/serving-bundle"
+  },
+  "versions": {
+    "pandas": "3.1.2",
+    "numpy": "2.5.5",
+    "pyarrow": "26.0.1",
+    "matplotlib": "3.10.8"
+  }
+}
+```
+
+Measured results:
+
+```json
+{
+  "format_version": 1,
+  "artifact_role": "frozen_final",
+  "architecture": "repeat_recency_with_popularity_identity_rank",
+  "model_version": "frozen_final-repeat-v1-0bba5fe8937de719",
+  "candidate_budget": 200,
+  "feature_schema_version": "repeat-prefix-v1",
+  "feature_schema": [],
+  "embedding_dimension": null,
+  "training_cutoff_exclusive": "2020-09-16",
+  "counts": {
+    "personalized_customers": 467943,
+    "eligible_articles": 39828
+  },
+  "source_provenance": {
+    "training_commit": "e2c4f58192d40f30dbef4e5fa937251df667fd42",
+    "config_sha256": "c8d72cd6176ec15a2a6be9d1dd838123d4066aa4da16ffa9b966258747eb1b76",
+    "history_sha256": "c536188d683407bae3976840e2375b539f74850c70f7db8351b1e2c004cb3112",
+    "source_prediction_manifest_sha256": "0d69794b33b7bc9a1a257ba2c7ec611c93bcc396766c89406cbfc55aa7382bf5",
+    "prediction_hashes": {
+      "personal.parquet": "056a3e0bf7a31f7dc4bf81452d03d3cb25042e2c260fe7213c8d5f9e6099bfbc",
+      "queries.parquet": "ab4ac8c7cfd0f4f7cfc900a73634cb571a31bc15e6453527dc4e64c79bb8aa53",
+      "fallback.json": "ab04a427078e61705b01be95cf8b8e39e9cfa81dd86efca85bc2bdb4264a90ba"
+    }
+  },
+  "files": {
+    "config.json": "c8d72cd6176ec15a2a6be9d1dd838123d4066aa4da16ffa9b966258747eb1b76",
+    "personal.parquet": "056a3e0bf7a31f7dc4bf81452d03d3cb25042e2c260fe7213c8d5f9e6099bfbc",
+    "fallback.json": "ab04a427078e61705b01be95cf8b8e39e9cfa81dd86efca85bc2bdb4264a90ba",
+    "eligible.parquet": "9a9eea2f90d6c6f73c4033dae3e5e6da7f8bf908cab7c8fee6eb9f974ff4fa8d"
+  }
+}
+```
+
+Decision: Standalone checksum-validated inference bundle; no W12 outcome access. Synthetic role explicitly labelled if requested.
+
+## R8 actual localhost API benchmark — 2026-12-17T17:57:53+05:30
+
+Command: `python scripts/benchmark_api.py --config configs/benchmark.toml`
+
+Python 3.12.15 / Darwin arm64
+
+Configuration and versions:
+
+```json
+{
+  "config": {
+    "seed": 42,
+    "warmup_requests": 50,
+    "single_requests": 1000,
+    "single_concurrency": 8,
+    "batch_requests": 100,
+    "batch_concurrency": 4,
+    "batch_size": 32,
+    "k": 12,
+    "query_sample": 256,
+    "known_fraction": 0.75,
+    "startup_timeout_seconds": 60
+  },
+  "versions": {
+    "pandas": "3.1.2",
+    "numpy": "2.5.5",
+    "pyarrow": "26.0.1",
+    "matplotlib": "3.10.8"
+  }
+}
+```
+
+Measured results:
+
+```json
+{
+  "config": {
+    "seed": 42,
+    "warmup_requests": 50,
+    "single_requests": 1000,
+    "single_concurrency": 8,
+    "batch_requests": 100,
+    "batch_concurrency": 4,
+    "batch_size": 32,
+    "k": 12,
+    "query_sample": 256,
+    "known_fraction": 0.75,
+    "startup_timeout_seconds": 60
+  },
+  "artifact_role": "frozen_final",
+  "model_version": "frozen_final-repeat-v1-0bba5fe8937de719",
+  "candidate_budget": 200,
+  "artifact_manifest_sha256": "cf7689556090936d949c08af526401b452321beb7ab6405c4ec662cd808d5bf6",
+  "hardware": {
+    "platform": "macOS-15.5-arm64-arm-64bit",
+    "machine": "arm64",
+    "cpu": "Apple M4",
+    "logical_cpus": 10
+  },
+  "versions": {
+    "fastapi": "0.168.1",
+    "pydantic": "2.14.4",
+    "uvicorn": "0.58.0",
+    "httpx2": "2.18.1",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "pyarrow": "26.0.1"
+  },
+  "git_commit": "2f35baf390a82fbf039ba2d4ab3ac33d9932b2aa",
+  "process_start_to_ready_seconds": 1.8091035841498524,
+  "server_artifact_load_seconds": 1.4214081251993775,
+  "rss_ready_bytes": 417382400,
+  "rss_after_workload_bytes": 417857536,
+  "workloads": {
+    "single": {
+      "latency_ms": {
+        "requests": 1000,
+        "mean": 2.0995793340262026,
+        "p50": 2.0890209125354886,
+        "p95": 2.298393612727523,
+        "p99": 2.530293900053948,
+        "min": 0.9872911032289267,
+        "max": 5.398124922066927
+      },
+      "reported_processing_ms": {
+        "requests": 1000,
+        "mean": 0.008019733242690563,
+        "p50": 0.007874914444983006,
+        "p95": 0.010711082722991703,
+        "p99": 0.012626259122043846,
+        "min": 0.004166038706898689,
+        "max": 0.015333062037825584
+      },
+      "wall_seconds": 0.2805494999047369,
+      "requests_per_second": 3564.433372148441,
+      "concurrency": 8,
+      "batch_size": 1,
+      "customer_recommendations_per_second": 3564.433372148441,
+      "successful_requests": 1000,
+      "errors": 0
+    },
+    "batch": {
+      "latency_ms": {
+        "requests": 100,
+        "mean": 2.2002212679944932,
+        "p50": 2.127624931745231,
+        "p95": 2.9841318610124286,
+        "p99": 3.380161211825911,
+        "min": 1.4172911178320646,
+        "max": 4.060209030285478
+      },
+      "reported_processing_ms": {
+        "requests": 100,
+        "mean": 0.27695374097675085,
+        "p50": 0.27308298740535975,
+        "p95": 0.30075196409597993,
+        "p99": 0.3125232504680767,
+        "min": 0.24820794351398945,
+        "max": 0.5912499036639929
+      },
+      "wall_seconds": 0.06155324983410537,
+      "requests_per_second": 1624.6095903874125,
+      "concurrency": 4,
+      "batch_size": 32,
+      "customer_recommendations_per_second": 51987.5068923972,
+      "successful_requests": 100,
+      "errors": 0
+    }
+  },
+  "direct_model_phase_ms": {
+    "customer_lookup": {
+      "requests": 1000,
+      "mean": 0.0003520776517689228,
+      "p50": 0.000125030055642128,
+      "p95": 0.001125037670135498,
+      "p99": 0.0015003164298832412,
+      "min": 8.288770914077759e-05,
+      "max": 0.003500143066048622
+    },
+    "candidate_completion_and_topk": {
+      "requests": 1000,
+      "mean": 0.0043249474838376045,
+      "p50": 0.004125060513615608,
+      "p95": 0.0055022072046995146,
+      "p99": 0.006792312487959862,
+      "min": 0.0032079406082630157,
+      "max": 0.09879190474748611
+    },
+    "feature_generation": {
+      "requests": 1000,
+      "mean": 0.0,
+      "p50": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "learned_ranking": {
+      "requests": 1000,
+      "mean": 0.0,
+      "p50": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    }
+  },
+  "measurement_scope": "Local closed-loop HTTP including response transfer and client JSON decode; client slot wait excluded. Warmed connections. One Uvicorn worker. Direct phases exclude HTTP/validation/serialization; unused feature generation and learned ranking are zero.",
+  "limitations": "Small local workload; not production capacity, network SLA or online recommendation-quality evidence. Exact serialization cost is not isolated."
+}
+```
+
+Decision: Measured frozen artifact only; no W12 outcomes; local closed-loop results are not production claims.
+
+## R8 actual localhost API benchmark — 2026-12-17T18:00:09+05:30
+
+Command: `python scripts/benchmark_api.py --config configs/benchmark.toml`
+
+Python 3.12.15 / Darwin arm64
+
+Configuration and versions:
+
+```json
+{
+  "config": {
+    "seed": 42,
+    "warmup_requests": 50,
+    "single_requests": 10000,
+    "single_concurrency": 8,
+    "batch_requests": 1000,
+    "batch_concurrency": 4,
+    "batch_size": 32,
+    "k": 12,
+    "query_sample": 256,
+    "known_fraction": 0.75,
+    "startup_timeout_seconds": 60
+  },
+  "versions": {
+    "pandas": "3.1.2",
+    "numpy": "2.5.5",
+    "pyarrow": "26.0.1",
+    "matplotlib": "3.10.8"
+  }
+}
+```
+
+Measured results:
+
+```json
+{
+  "config": {
+    "seed": 42,
+    "warmup_requests": 50,
+    "single_requests": 10000,
+    "single_concurrency": 8,
+    "batch_requests": 1000,
+    "batch_concurrency": 4,
+    "batch_size": 32,
+    "k": 12,
+    "query_sample": 256,
+    "known_fraction": 0.75,
+    "startup_timeout_seconds": 60
+  },
+  "artifact_role": "frozen_final",
+  "model_version": "frozen_final-repeat-v1-0bba5fe8937de719",
+  "candidate_budget": 200,
+  "artifact_manifest_sha256": "cf7689556090936d949c08af526401b452321beb7ab6405c4ec662cd808d5bf6",
+  "hardware": {
+    "platform": "macOS-15.5-arm64-arm-64bit",
+    "machine": "arm64",
+    "cpu": "Apple M4",
+    "logical_cpus": 10
+  },
+  "versions": {
+    "fastapi": "0.168.1",
+    "pydantic": "2.14.4",
+    "uvicorn": "0.58.0",
+    "httpx2": "2.18.1",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "pyarrow": "26.0.1"
+  },
+  "git_commit": "8dc49da7dc47bdb7b87937ae807d8b2a50378ac0",
+  "source_sha256": {
+    "src/recsys/api.py": "38dfcbc1d8462bc3b3d019bbfab9c55cb0c9a1ca471d46ed5959cc60cc453c65",
+    "src/recsys/serving.py": "a6c2e176fb9b544e1687133340ac66751b74beb2a794731d3951de2855759329",
+    "src/recsys/final_system.py": "b8f2e500a253eda151689420a0ed7560c5aefd1d3b099092eb62a86aa6791ac5",
+    "scripts/benchmark_api.py": "b9460aa33aca631ce33ea418af0e525e5795cad7f805f4d0321b82e561ef66dd"
+  },
+  "server_mode": "spawned_host_uvicorn",
+  "process_start_to_ready_seconds": 2.219654208049178,
+  "server_artifact_load_seconds": 1.7561631668359041,
+  "rss_ready_bytes": 443056128,
+  "rss_after_workload_bytes": 415825920,
+  "workloads": {
+    "single": {
+      "latency_ms": {
+        "requests": 10000,
+        "mean": 2.1429382918635382,
+        "p50": 2.1233749575912952,
+        "p95": 2.2953002830035985,
+        "p99": 2.5888456683606003,
+        "min": 0.9202919900417328,
+        "max": 12.355374870821834
+      },
+      "reported_processing_ms": {
+        "requests": 10000,
+        "mean": 0.007734177727252245,
+        "p50": 0.00758306123316288,
+        "p95": 0.010167015716433525,
+        "p99": 0.011499971151351929,
+        "min": 0.004207948222756386,
+        "max": 0.17895898781716824
+      },
+      "wall_seconds": 2.844601416029036,
+      "requests_per_second": 3515.430999805818,
+      "concurrency": 8,
+      "batch_size": 1,
+      "customer_recommendations_per_second": 3515.430999805818,
+      "successful_requests": 10000,
+      "errors": 0
+    },
+    "batch": {
+      "latency_ms": {
+        "requests": 1000,
+        "mean": 2.2193944498430938,
+        "p50": 2.158208517357707,
+        "p95": 2.8151754406280807,
+        "p99": 3.4016734501346946,
+        "min": 1.4433329924941063,
+        "max": 4.823874915018678
+      },
+      "reported_processing_ms": {
+        "requests": 1000,
+        "mean": 0.2871990550775081,
+        "p50": 0.2833330072462559,
+        "p95": 0.3113820450380444,
+        "p99": 0.3601444093510508,
+        "min": 0.2604159526526928,
+        "max": 0.585292000323534
+      },
+      "wall_seconds": 0.6119267919566482,
+      "requests_per_second": 1634.1824106156225,
+      "concurrency": 4,
+      "batch_size": 32,
+      "customer_recommendations_per_second": 52293.83713969992,
+      "successful_requests": 1000,
+      "errors": 0
+    }
+  },
+  "direct_model_phase_ms": {
+    "customer_lookup": {
+      "requests": 10000,
+      "mean": 0.00013681279961019754,
+      "p50": 0.00012479722499847412,
+      "p95": 0.0001671724021434784,
+      "p99": 0.0010828976519405842,
+      "min": 0.0,
+      "max": 0.00395788811147213
+    },
+    "candidate_completion_and_topk": {
+      "requests": 10000,
+      "mean": 0.004093916714191436,
+      "p50": 0.004041008651256561,
+      "p95": 0.005041016265749931,
+      "p99": 0.005458015948534012,
+      "min": 0.003125052899122238,
+      "max": 0.0627920962870121
+    },
+    "feature_generation": {
+      "requests": 10000,
+      "mean": 0.0,
+      "p50": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "learned_ranking": {
+      "requests": 10000,
+      "mean": 0.0,
+      "p50": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    }
+  },
+  "measurement_scope": "Local closed-loop HTTP including response transfer and client JSON decode; client slot wait excluded. Warmed connections. One Uvicorn worker. Direct phases exclude HTTP/validation/serialization; unused feature generation and learned ranking are zero.",
+  "limitations": "Small local workload; not production capacity, network SLA or online recommendation-quality evidence. Exact serialization cost is not isolated."
+}
+```
+
+Decision: Measured frozen artifact only; no W12 outcomes; local closed-loop results are not production claims.
+
+## R8 actual localhost API benchmark — 2026-12-17T18:01:40+05:30
+
+Command: `python scripts/benchmark_api.py --config configs/benchmark.toml --base-url http://127.0.0.1:8001`
+
+Python 3.12.15 / Darwin arm64
+
+Configuration and versions:
+
+```json
+{
+  "config": {
+    "seed": 42,
+    "warmup_requests": 50,
+    "single_requests": 10000,
+    "single_concurrency": 8,
+    "batch_requests": 1000,
+    "batch_concurrency": 4,
+    "batch_size": 32,
+    "k": 12,
+    "query_sample": 256,
+    "known_fraction": 0.75,
+    "startup_timeout_seconds": 60
+  },
+  "versions": {
+    "pandas": "3.1.2",
+    "numpy": "2.5.5",
+    "pyarrow": "26.0.1",
+    "matplotlib": "3.10.8"
+  }
+}
+```
+
+Measured results:
+
+```json
+{
+  "config": {
+    "seed": 42,
+    "warmup_requests": 50,
+    "single_requests": 10000,
+    "single_concurrency": 8,
+    "batch_requests": 1000,
+    "batch_concurrency": 4,
+    "batch_size": 32,
+    "k": 12,
+    "query_sample": 256,
+    "known_fraction": 0.75,
+    "startup_timeout_seconds": 60
+  },
+  "artifact_role": "frozen_final",
+  "model_version": "frozen_final-repeat-v1-0bba5fe8937de719",
+  "candidate_budget": 200,
+  "artifact_manifest_sha256": "cf7689556090936d949c08af526401b452321beb7ab6405c4ec662cd808d5bf6",
+  "hardware": {
+    "platform": "macOS-15.5-arm64-arm-64bit",
+    "machine": "arm64",
+    "cpu": "Apple M4",
+    "logical_cpus": 10
+  },
+  "versions": {
+    "fastapi": "0.168.1",
+    "pydantic": "2.14.4",
+    "uvicorn": "0.58.0",
+    "httpx2": "2.18.1",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "pyarrow": "26.0.1"
+  },
+  "git_commit": "8dc49da7dc47bdb7b87937ae807d8b2a50378ac0",
+  "source_sha256": {
+    "src/recsys/api.py": "38dfcbc1d8462bc3b3d019bbfab9c55cb0c9a1ca471d46ed5959cc60cc453c65",
+    "src/recsys/serving.py": "a6c2e176fb9b544e1687133340ac66751b74beb2a794731d3951de2855759329",
+    "src/recsys/final_system.py": "b8f2e500a253eda151689420a0ed7560c5aefd1d3b099092eb62a86aa6791ac5",
+    "scripts/benchmark_api.py": "b9460aa33aca631ce33ea418af0e525e5795cad7f805f4d0321b82e561ef66dd"
+  },
+  "server_mode": "existing_localhost",
+  "process_start_to_ready_seconds": null,
+  "server_artifact_load_seconds": 1.7832013759999654,
+  "rss_ready_bytes": null,
+  "rss_after_workload_bytes": null,
+  "workloads": {
+    "single": {
+      "latency_ms": {
+        "requests": 10000,
+        "mean": 2.923853103583679,
+        "p50": 2.7159369783475995,
+        "p95": 4.391794267576188,
+        "p99": 6.596731992904099,
+        "min": 0.8162921294569969,
+        "max": 45.98070797510445
+      },
+      "reported_processing_ms": {
+        "requests": 10000,
+        "mean": 0.00965421520036216,
+        "p50": 0.008666999974593637,
+        "p95": 0.014252050044660762,
+        "p99": 0.03195801002220833,
+        "min": 0.00545900002180133,
+        "max": 0.2146250000123473
+      },
+      "wall_seconds": 3.7577253750059754,
+      "requests_per_second": 2661.184360760823,
+      "concurrency": 8,
+      "batch_size": 1,
+      "customer_recommendations_per_second": 2661.184360760823,
+      "successful_requests": 10000,
+      "errors": 0
+    },
+    "batch": {
+      "latency_ms": {
+        "requests": 1000,
+        "mean": 3.6522969719953835,
+        "p50": 2.829520613886416,
+        "p95": 9.090126457158469,
+        "p99": 17.9450175142847,
+        "min": 1.5014579985290766,
+        "max": 28.157457942143083
+      },
+      "reported_processing_ms": {
+        "requests": 1000,
+        "mean": 0.35064987199939424,
+        "p50": 0.2976455000407441,
+        "p95": 0.6260520499324672,
+        "p99": 1.4720208399216972,
+        "min": 0.26970900000833353,
+        "max": 2.7923750000127256
+      },
+      "wall_seconds": 0.9911768750753254,
+      "requests_per_second": 1008.9016654308083,
+      "concurrency": 4,
+      "batch_size": 32,
+      "customer_recommendations_per_second": 32284.853293785865,
+      "successful_requests": 1000,
+      "errors": 0
+    }
+  },
+  "direct_model_phase_ms": {
+    "customer_lookup": {
+      "requests": 10000,
+      "mean": 0.00016793496906757354,
+      "p50": 0.000125030055642128,
+      "p95": 0.00045797787606716156,
+      "p99": 0.0007499475032091141,
+      "min": 4.190951585769653e-05,
+      "max": 0.009707873687148094
+    },
+    "candidate_completion_and_topk": {
+      "requests": 10000,
+      "mean": 0.004383159289136529,
+      "p50": 0.004207948222756386,
+      "p95": 0.005417037755250931,
+      "p99": 0.006292015314102173,
+      "min": 0.003334134817123413,
+      "max": 0.09129219688475132
+    },
+    "feature_generation": {
+      "requests": 10000,
+      "mean": 0.0,
+      "p50": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "learned_ranking": {
+      "requests": 10000,
+      "mean": 0.0,
+      "p50": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    }
+  },
+  "measurement_scope": "Local closed-loop HTTP including response transfer and client JSON decode; client slot wait excluded. Warmed connections. One Uvicorn worker. Direct phases exclude HTTP/validation/serialization; unused feature generation and learned ranking are zero.",
+  "limitations": "Small local workload; not production capacity, network SLA or online recommendation-quality evidence. Exact serialization cost is not isolated."
+}
+```
+
+Decision: Measured frozen artifact only; no W12 outcomes; local closed-loop results are not production claims.
+
+## R8 actual frozen-artifact serving and Docker verification — 2026-12-17T18:02:46+05:30
+
+Command: `python scripts/check_serving.py --docker-container hm-recsys-r8-verify`
+
+Python 3.12.15 / Darwin arm64
+
+Configuration and versions:
+
+```json
+{
+  "config": {
+    "artifact_dir": "/Users/bhavyapuri15/hm-2stagerecsys/outputs/r8/serving-bundle"
+  },
+  "versions": {
+    "pandas": "3.1.2",
+    "numpy": "2.5.5",
+    "pyarrow": "26.0.1",
+    "matplotlib": "3.10.8"
+  }
+}
+```
+
+Measured results:
+
+```json
+{
+  "model_version": "frozen_final-repeat-v1-0bba5fe8937de719",
+  "artifact_role": "frozen_final",
+  "original_prediction_parity_checks": 63,
+  "query_count": 21,
+  "k_values": [
+    12,
+    100,
+    200
+  ],
+  "protected_holdout_hashes_unchanged": {
+    "configs/final.yaml": "c8d72cd6176ec15a2a6be9d1dd838123d4066aa4da16ffa9b966258747eb1b76",
+    "outputs/final-W12/holdout-ledger.json": "e51a512b620f2242fee7bc26a3ece001f425419f35d8b77aecf87ceba6597794",
+    "outputs/final-W12/results.json": "5bd023fb8a07c8f40bb4d1f5a6e876ebefc7d54133f7b1557ea1a92b1bc899d3",
+    "outputs/final-W12/predictions/manifest.json": "0d69794b33b7bc9a1a257ba2c7ec611c93bcc396766c89406cbfc55aa7382bf5"
+  },
+  "docker": {
+    "health": "healthy",
+    "readonly_rootfs": true,
+    "artifact_mount_readonly": true,
+    "image_id": "sha256:790d31dd9189694f11ed27b43e200fcf0cd4d572b89cb034bcba4df4dcb9dbd3",
+    "image_size_bytes": 153033062,
+    "architecture": "arm64",
+    "os": "linux",
+    "runtime": {
+      "uid": 10001,
+      "platform": "Linux-6.12.65-linuxkit-aarch64-with-glibc2.36",
+      "raw_data_in_image": false,
+      "torch_installed": false,
+      "faiss_installed": false,
+      "lightgbm_installed": false
+    },
+    "no_sample_customer_ids_in_server_logs": true
+  }
+}
+```
+
+Decision: Saved prediction/API parity and deployment properties verified; no holdout outcome access, refit or architecture change.
+
+## R8 serving artifact export — 2026-12-17T18:04:27+05:30
+
+Command: `python scripts/export_serving.py --rebuild-history --output outputs/r8/rebuilt-bundle`
+
+Python 3.12.15 / Darwin arm64
+
+Configuration and versions:
+
+```json
+{
+  "config": {
+    "demo": false,
+    "rebuild_history": true,
+    "output": "outputs/r8/rebuilt-bundle"
+  },
+  "versions": {
+    "pandas": "3.1.2",
+    "numpy": "2.5.5",
+    "pyarrow": "26.0.1",
+    "matplotlib": "3.10.8"
+  }
+}
+```
+
+Measured results:
+
+```json
+{
+  "format_version": 1,
+  "artifact_role": "historical_rebuild",
+  "architecture": "repeat_recency_with_popularity_identity_rank",
+  "model_version": "historical_rebuild-repeat-v1-0bba5fe8937de719",
+  "candidate_budget": 200,
+  "feature_schema_version": "repeat-prefix-v1",
+  "feature_schema": [],
+  "embedding_dimension": null,
+  "training_cutoff_exclusive": "2020-09-16",
+  "counts": {
+    "personalized_customers": 467943,
+    "eligible_articles": 39828
+  },
+  "source_provenance": {
+    "history_sha256": "c536188d683407bae3976840e2375b539f74850c70f7db8351b1e2c004cb3112",
+    "prepared_manifest_sha256": "7d57fbdfb613431bb6ea0a795aa2b3c9bb6f7c7dffd8da5c0725a439e46a9d1f",
+    "config_sha256": "c8d72cd6176ec15a2a6be9d1dd838123d4066aa4da16ffa9b966258747eb1b76",
+    "description": "Rebuilt frozen algorithm from exact recorded W1-W11 history; no final outcome access or new evaluation"
+  },
+  "files": {
+    "config.json": "c8d72cd6176ec15a2a6be9d1dd838123d4066aa4da16ffa9b966258747eb1b76",
+    "personal.parquet": "056a3e0bf7a31f7dc4bf81452d03d3cb25042e2c260fe7213c8d5f9e6099bfbc",
+    "fallback.json": "ab04a427078e61705b01be95cf8b8e39e9cfa81dd86efca85bc2bdb4264a90ba",
+    "eligible.parquet": "9a9eea2f90d6c6f73c4033dae3e5e6da7f8bf908cab7c8fee6eb9f974ff4fa8d"
+  }
+}
+```
+
+Decision: Standalone checksum-validated inference bundle; no W12 outcome access. Synthetic role explicitly labelled if requested.
+
+## R0 verification — 2026-12-17T18:05:12+05:30
+
+Command: `python scripts/check_setup.py --log`
+
+Configuration (`configs/setup.toml`):
+
+```toml
+# R0 checks headers only. No purchase rows or W12 outcomes are inspected.
+raw_dir = "data/raw"
+
+[files]
+"articles.csv" = ["article_id", "product_code", "prod_name"]
+"customers.csv" = ["customer_id"]
+"transactions_train.csv" = ["t_dat", "customer_id", "article_id", "price", "sales_channel_id"]
+```
+
+Measured output:
+
+```text
+Python 3.12.15 / Darwin arm64
+numpy==2.5.5
+pandas==3.1.2
+pyarrow==26.0.1
+scipy==1.18.1
+pytest==9.2.0
+kaggle==2.2.5
+six==1.17.0
+$ python -m pip --no-cache-dir check
+No broken requirements found.
+exit status: 0
+$ python -m pytest -q
+........................................................................ [ 26%]
+........................................................................ [ 52%]
+........................................................................ [ 79%]
+.........................................................                [100%]
+273 passed in 7.84s
+exit status: 0
+articles.csv: header OK (purchase rows not inspected)
+customers.csv: header OK (purchase rows not inspected)
+transactions_train.csv: header OK (purchase rows not inspected)
+Environment and CSV headers verified; row integrity is deferred to R1.
+Overall exit status: 0
+```
+
+Decision: Environment and CSV headers verified; row integrity is deferred to R1.
+
+## R8 measured serving report — 2026-12-17T18:06:43+05:30
+
+Command: `python scripts/summarize_serving.py --host-run outputs/r8/benchmarks/20261217-180001-764027/results.json --docker-run outputs/r8/benchmarks/20261217-180133-999290/results.json`
+
+Python 3.12.15 / Darwin arm64
+
+Configuration and versions:
+
+```json
+{
+  "config": {
+    "seed": 42,
+    "warmup_requests": 50,
+    "single_requests": 10000,
+    "single_concurrency": 8,
+    "batch_requests": 1000,
+    "batch_concurrency": 4,
+    "batch_size": 32,
+    "k": 12,
+    "query_sample": 256,
+    "known_fraction": 0.75,
+    "startup_timeout_seconds": 60
+  },
+  "versions": {
+    "pandas": "3.1.2",
+    "numpy": "2.5.5",
+    "pyarrow": "26.0.1",
+    "matplotlib": "3.10.8"
+  }
+}
+```
+
+Measured results:
+
+```json
+{
+  "tests_passed": 273,
+  "host_run": "outputs/r8/benchmarks/20261217-180001-764027/results.json",
+  "docker_run": "outputs/r8/benchmarks/20261217-180133-999290/results.json",
+  "host_single_p95_ms": 2.2953002830035985,
+  "docker_single_p95_ms": 4.391794267576188
+}
+```
+
+Decision: Publish actual local measurements and verified deployment limits; no production or online business claim.
+
+## R8 actual frozen-artifact serving and Docker verification — 2026-12-17T18:13:10+05:30
+
+Command: `python scripts/check_serving.py --docker-container hm-recsys-r8-verify`
+
+Python 3.12.15 / Darwin arm64
+
+Configuration and versions:
+
+```json
+{
+  "config": {
+    "artifact_dir": "/Users/bhavyapuri15/hm-2stagerecsys/outputs/r8/serving-bundle"
+  },
+  "versions": {
+    "pandas": "3.1.2",
+    "numpy": "2.5.5",
+    "pyarrow": "26.0.1",
+    "matplotlib": "3.10.8"
+  }
+}
+```
+
+Measured results:
+
+```json
+{
+  "model_version": "frozen_final-repeat-v1-0bba5fe8937de719",
+  "artifact_role": "frozen_final",
+  "original_prediction_parity_checks": 63,
+  "query_count": 21,
+  "k_values": [
+    12,
+    100,
+    200
+  ],
+  "protected_holdout_hashes_unchanged": {
+    "configs/final.yaml": "c8d72cd6176ec15a2a6be9d1dd838123d4066aa4da16ffa9b966258747eb1b76",
+    "outputs/final-W12/holdout-ledger.json": "e51a512b620f2242fee7bc26a3ece001f425419f35d8b77aecf87ceba6597794",
+    "outputs/final-W12/results.json": "5bd023fb8a07c8f40bb4d1f5a6e876ebefc7d54133f7b1557ea1a92b1bc899d3",
+    "outputs/final-W12/predictions/manifest.json": "0d69794b33b7bc9a1a257ba2c7ec611c93bcc396766c89406cbfc55aa7382bf5"
+  },
+  "docker": {
+    "health": "healthy",
+    "readonly_rootfs": true,
+    "artifact_mount_readonly": true,
+    "image_id": "sha256:0ce79dd58ac64307f4fc32b7095f0f52582c549382d597219d66ddd7c3340075",
+    "image_size_bytes": 153036157,
+    "architecture": "arm64",
+    "os": "linux",
+    "runtime": {
+      "uid": 10001,
+      "platform": "Linux-6.12.65-linuxkit-aarch64-with-glibc2.36",
+      "raw_data_in_image": false,
+      "torch_installed": false,
+      "faiss_installed": false,
+      "lightgbm_installed": false
+    },
+    "no_sample_customer_ids_in_server_logs": true
+  }
+}
+```
+
+Decision: Saved prediction/API parity and deployment properties verified; no holdout outcome access, refit or architecture change.
+
+## R8 measured serving report — 2026-12-17T18:14:49+05:30
+
+Command: `python scripts/summarize_serving.py --host-run outputs/r8/benchmarks/20261217-180001-764027/results.json --docker-run outputs/r8/benchmarks/20261217-180133-999290/results.json`
+
+Python 3.12.15 / Darwin arm64
+
+Configuration and versions:
+
+```json
+{
+  "config": {
+    "seed": 42,
+    "warmup_requests": 50,
+    "single_requests": 10000,
+    "single_concurrency": 8,
+    "batch_requests": 1000,
+    "batch_concurrency": 4,
+    "batch_size": 32,
+    "k": 12,
+    "query_sample": 256,
+    "known_fraction": 0.75,
+    "startup_timeout_seconds": 60
+  },
+  "versions": {
+    "pandas": "3.1.2",
+    "numpy": "2.5.5",
+    "pyarrow": "26.0.1",
+    "matplotlib": "3.10.8"
+  }
+}
+```
+
+Measured results:
+
+```json
+{
+  "tests_passed": 273,
+  "host_run": "outputs/r8/benchmarks/20261217-180001-764027/results.json",
+  "docker_run": "outputs/r8/benchmarks/20261217-180133-999290/results.json",
+  "host_single_p95_ms": 2.2953002830035985,
+  "docker_single_p95_ms": 4.391794267576188
+}
+```
+
+Decision: Publish actual local measurements and verified deployment limits; no production or online business claim.
